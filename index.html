@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e8c">
+<meta name="description" content="Carga de gastos, vales y rendiciones de EV y Staff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Reintegros">
+<title>Reintegros EV y Staff</title>
+<style>
+[hidden]{display:none!important}
+:root{
+  --bg:#f4f6fa; --card:#fff; --ink:#1d2433; --muted:#5e6b80; --line:#e2e7ef; --line2:#cfd7e3;
+  --pri:#1f4e8c; --pri-ink:#fff; --pri-soft:#e8eef8;
+  --ok:#1b7f4b; --ok-soft:#e3f4ea; --warn:#a15c00; --warn-soft:#fdf1dc; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --radius:10px; --shadow:0 1px 2px rgba(20,30,50,.06),0 2px 8px rgba(20,30,50,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.25}
+h1{font-size:20px} h2{font-size:17px} h3{font-size:15px}
+a{color:var(--pri)}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.topbar{background:var(--pri);color:#fff}
+.topbar .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.topbar .brand{font-weight:700;font-size:17px;margin-right:auto}
+.topbar .who{opacity:.9;font-size:14px}
+.topbar .btn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
+.topbar .btn:hover{background:rgba(255,255,255,.24)}
+.topbar select{width:auto;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 8px}
+.topbar select option{color:var(--ink)}
+.nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.nav .wrap{display:flex;gap:4px;padding-top:0;padding-bottom:0;overflow-x:auto}
+.nav button{border:0;background:none;padding:12px 14px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap;font-weight:600}
+.nav button.on{color:var(--pri);border-bottom-color:var(--pri)}
+.nav .count{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12px;margin-left:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.card-h h2{margin-right:auto}
+.muted{color:var(--muted)} .small{font-size:13px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:#f6f8fb}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)} .btn.pri:hover{filter:brightness(1.08)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{color:var(--bad);border-color:#efc5c1}
+.btn.ghost{border-color:transparent;background:none}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.big{padding:12px 18px;font-size:16px}
+input[type=text],input[type=number],input[type=date],input[type=password],input[type=email],input[type=search],select,textarea{
+  width:100%;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:#fff;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #9fb9e0;outline-offset:0;border-color:var(--pri)}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.field{margin-bottom:12px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.kpi .l{font-size:13px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:21px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.warn{border-left:4px solid var(--warn)} .kpi.ok{border-left:4px solid var(--ok)} .kpi.pri{border-left:4px solid var(--pri)}
+.tbl-wrap{overflow-x:auto;margin:0 -16px;padding:0 16px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding:8px;border-bottom:2px solid var(--line);white-space:nowrap}
+.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.t tr.click{cursor:pointer} .t tr.click:hover td{background:#f7f9fc}
+.t tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.t .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t .nw{white-space:nowrap}
+.t .acts{white-space:nowrap;text-align:right}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-pend{background:var(--warn-soft);color:var(--warn)} .b-ok{background:var(--ok-soft);color:var(--ok)} .b-bad{background:var(--bad-soft);color:var(--bad)}
+.b-tag{background:var(--pri-soft);color:var(--pri)}
+.b-corr{background:#ffe9c7;color:#8a4b00;border:1px solid #f3c27a}
+.btn.corr{color:#8a4b00;border-color:#f3c27a;background:#fff7e8}
+.btn.corr:hover{background:#ffefd2}
+.corr-box{background:#fff7e8;border:1px solid #f3c27a;color:#5a3a00;border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.corr-box .it{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px dashed #f3c27a}
+.corr-box .it:first-of-type{border-top:0}
+.corr-box .it > div{flex:1 1 260px;min-width:0}
+.det-fix{margin-top:8px}.det-fix .f{color:inherit}.det-row{display:flex;gap:8px;flex-wrap:wrap}.det-row input{flex:1 1 220px;min-width:0}
+.motivos{display:grid;gap:6px;margin-bottom:12px}
+.motivos label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.motivos label:has(input:checked){border-color:#f3c27a;background:#fff7e8} .b-gray{background:#eef1f5;color:var(--muted)}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters > *{flex:1 1 150px;max-width:240px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+/* Login */
+.login{max-width:520px;margin:6vh auto;padding:16px}
+.login .logo{text-align:center;margin-bottom:22px}
+.login .logo h1{font-size:24px;color:var(--pri)}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.choice button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:22px 14px;cursor:pointer;box-shadow:var(--shadow);text-align:center}
+.choice button:hover{border-color:var(--pri)}
+.choice b{display:block;font-size:18px;color:var(--pri);margin-bottom:4px}
+.choice span{font-size:13px;color:var(--muted)}
+/* Carga */
+.rows{display:flex;flex-direction:column;gap:8px}
+.row-h,.row{display:grid;gap:8px;align-items:center}
+.row-h{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:0 2px}
+.row{background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:8px}
+.cols-ev{grid-template-columns:30px 170px 150px minmax(0,1fr) 130px 150px 36px}
+.cols-st{grid-template-columns:30px 150px 145px minmax(0,1fr) 125px 160px 150px 36px}
+.cols-st-vale{grid-template-columns:30px 170px 150px minmax(0,1fr) 140px 150px 36px}
+.row .n{font-weight:700;color:var(--muted);text-align:center}
+.row .lbl{display:none}
+.file{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.fitem{display:flex;align-items:center;gap:2px;min-width:0}
+.fitem .x{padding:0 4px}
+.file label.btn{width:100%;justify-content:center}
+.file .fname{font-size:12px;color:var(--ok);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.file .fname.req{color:var(--warn)}
+.clip{display:inline-flex;gap:4px;flex-wrap:wrap}
+.clip a{font-size:12px;font-weight:600;white-space:nowrap}
+.x{border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;padding:4px}
+.x:hover{color:var(--bad)}
+.form-foot{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.form-foot .tot{margin-left:auto;font-size:17px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 16px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--pri);color:#fff}
+.hint{background:var(--pri-soft);color:#24426d;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+/* Modal / toast */
+.ov{position:fixed;inset:0;background:rgba(15,22,36,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:20;overflow:auto}
+.modal{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal.wide{max-width:1100px}
+.modal h2{margin-bottom:12px}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.toast.err{background:var(--bad)}
+.loading{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--pri),transparent);background-size:50% 100%;animation:ld 1s linear infinite;z-index:40}
+@keyframes ld{from{background-position:-50% 0}to{background-position:150% 0}}
+.err-box{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.grp{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.grp-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f7f9fc;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.grp-h .name{font-weight:700;margin-right:auto}
+.grp .tbl-wrap{margin:0;padding:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.saldo{font-size:22px;font-weight:800}
+@media (max-width:860px){
+  .row-h{display:none}
+  .row{grid-template-columns:1fr 1fr !important;padding:10px}
+  .row .n{grid-column:1/-1;text-align:left}
+  .row .desc{grid-column:1/-1}
+  .row .file{grid-column:1/-1;flex-wrap:wrap}
+  .row .file .lbl{width:100%}
+  .row .file .x{position:static}
+  .row .lbl{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .row .x{position:absolute;right:8px;top:6px}
+  .row{position:relative}
+  .g2,.g3,.split{grid-template-columns:1fr}
+  .filters > *{max-width:none}
+}
+@media (max-width:640px){
+  /* Celular: cada fila de tabla se muestra como tarjeta, con los botones a mano */
+  input[type=text],input[type=number],input[type=date],input[type=password],input[type=email],input[type=search],select,textarea{font-size:16px}
+  .topbar .wrap{gap:8px;padding-top:10px;padding-bottom:10px}
+  .topbar .brand{flex-basis:100%;font-size:16px}
+  .nav .wrap{flex-wrap:wrap;gap:0;padding-left:4px;padding-right:4px}
+  .nav button{padding:10px 10px;font-size:14px}
+  .kpis{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{padding:10px 12px}.kpi .v{font-size:17px}.kpi .l{font-size:12px}
+  .card{padding:12px}
+  .seg{display:flex;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .seg button{white-space:nowrap;padding:8px 12px;flex:none}
+  .tbl-wrap{overflow:visible;margin:0;padding:0}
+  .grp .tbl-wrap{padding:8px}
+  table.t thead{display:none}
+  table.t,.t tbody,.t tfoot,.t tr,.t td{display:block;width:auto}
+  .t tr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:8px;background:#fff}
+  .t td,.t tfoot td{border:0;padding:4px 0 4px 112px;display:flow-root;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere}
+  .t td::before{content:attr(data-l);float:left;width:104px;margin-left:-112px;padding-top:2px;font-size:11.5px;line-height:1.3;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:normal}
+  .t td:not([data-l]),.t td[data-l=""]{padding-left:0!important}
+  .t td:not([data-l])::before,.t td[data-l=""]::before{content:none}
+  .t td:empty{display:none}
+  .t tfoot tr{background:#f7f9fc;font-weight:700}
+  .t td.acts{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
+  .t td.acts::before{content:none}
+  .t td.acts .btn{padding:8px 12px;font-size:14px}
+  .t td input[type=checkbox]{width:22px;height:22px}
+  .modal .foot{flex-wrap:wrap}
+  .ov{padding:12px}
+}
+@media (max-width:520px){ .choice{grid-template-columns:1fr} .wrap{padding:12px} }
+
+/* App instalable */
+body{padding-bottom:env(safe-area-inset-bottom)}
+.inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;display:flex;gap:10px;align-items:center;max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(20,30,50,.18);padding:10px 12px}
+.inst img{width:36px;height:36px;border-radius:8px;flex:none}
+.inst .t{flex:1;font-size:14px;line-height:1.3}
+.inst .t b{display:block}
+.inst button{flex:none}
+.inst .x{background:none;border:0;font-size:20px;line-height:1;color:var(--muted);padding:4px 6px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app"><div class="empty">Cargando…</div></div>
+<div id="modal-root"></div>
+<script>window.__INIT__ = null;</script>
+<script>
+/* ============================ utilidades ============================ */
+const S = { token:null, role:null, cuenta:null, init:null, me:null, ad:null, view:'panel', ciclo:null, detailId:null,
+  loginStep:'choose', rows:[], tipoCarga:'Rendición', f:{}, pendSel:{}, modal:null, userCiclo:null, histMode:'movs', showAllEv:false };
+const $ = s => document.querySelector(s);
+const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const fd = iso => { if(!iso) return ''; const p = String(iso).slice(0,10).split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; };
+const fdt = s => s ? fd(s) + (String(s).length > 10 ? ' ' + String(s).slice(11,16) : '') : '';
+const SYM = { ARS:'$', UYU:'$U', USD:'US$' };
+const money = (n, cur) => { const v = Number(n)||0; const s = Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); return (v<0?'-':'') + (SYM[cur||'ARS']||cur) + ' ' + s; };
+const sum = (list, f) => list.reduce((a, m) => a + (Number(f ? f(m) : m.monto) || 0), 0);
+function byCur(list){ const o = {}; list.forEach(m => { const c = m.moneda||'ARS'; o[c] = (o[c]||0) + (Number(m.monto)||0); }); return o; }
+function curStr(o){ const k = Object.keys(o).filter(c => o[c]); if(!k.length) return money(0,'ARS'); return k.sort().map(c => money(o[c], c)).join(' · '); }
+const badge = e => e==='Aprobado' ? '<span class="badge b-ok">Aprobado</span>' : e==='Rechazado' ? '<span class="badge b-bad">Rechazado</span>' : e==='Corrección' ? '<span class="badge b-corr">Corrección pendiente</span>' : '<span class="badge b-pend">Pendiente</span>';
+const esAdm = () => S.nivel !== 'usuario';
+const esPend = m => m.estado==='Pendiente' || m.estado==='Corrección';
+// Correcciones guardadas como "fecha|motivo|comentario", una por línea
+const MOTIVO_DET = 'El detalle o motivo del gasto no es correcto';
+const esDet = m => { const l = corrs(m); return l.length && l[l.length-1].motivo === MOTIVO_DET; };
+const corrs = m => String(m.correcciones || '').split('\n').filter(Boolean).map(l => { const p = l.split('|'); return { fecha:p[0], motivo:p[1]||'', comentario:p[2]||'' }; });
+const corrTxt = c => c ? (c.motivo==='Otro' ? c.comentario : c.motivo + (c.comentario ? ' — ' + c.comentario : '')) : '';
+function ss(k, v){ try{ if(v===undefined) return sessionStorage.getItem(k); if(v===null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v);}catch(e){ return null; } }
+let loadingN = 0;
+function setLoading(d){ loadingN += d; let el = $('#ld'); if(loadingN>0 && !el){ el = document.createElement('div'); el.id='ld'; el.className='loading'; document.body.appendChild(el);} if(loadingN<=0 && el) el.remove(); }
+function toast(msg, err){ document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), err?6000:3500); }
+
+// Dirección de la app (la misma de la implementación). Se usa cuando la página está fuera de Apps Script (Google Sites):
+// los pedidos van sin sesión de Google, así funciona aunque el celular tenga varias cuentas iniciadas.
+const API_URL = 'https://script.google.com/macros/s/AKfycbwFwuz8TgjsUdmo7MzYnpjqdeKf2uyGwThuMZHAzn1WWfKv3ErSpmGGUcSUcFXrmusbBw/exec';
+const EN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+function rawCall(action, payload, token){
+  if(EN_GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(res)
+    .withFailureHandler(e => rej(new Error(e && e.message ? e.message : 'Error de conexión'))).api(action, payload || {}, token));
+  return fetch(API_URL, { method:'POST', body: JSON.stringify({ a:action, p:payload || {}, t:token }), credentials:'omit' })
+    .then(r => { if(!r.ok) throw new Error('Error de conexión (' + r.status + ')'); return r.text(); },
+          () => { throw new Error('Error de conexión. Revisá tu internet y probá de nuevo.'); });
+}
+function call(action, payload){
+  setLoading(1);
+  return new Promise((res, rej) => {
+    rawCall(action, payload, S.token)
+      .then(r => { setLoading(-1); let o; try{ o = JSON.parse(r); }catch(e){ return rej(new Error('Respuesta inválida del servidor')); }
+        if(o.ad){ S.ad = o.ad; S._adFresh = true; }
+        if(o.me){ S.me = o.me; S.cuenta = o.me.cuenta; S._meFresh = true; }
+        if(o.ok) return res(o.data);
+        if(o.error === 'SESION'){ logoutLocal(S.booting ? '' : 'Tu sesión expiró. Volvé a ingresar.'); return rej(new Error('SESION')); }
+        rej(new Error(o.error)); }, e => { setLoading(-1); rej(e); });
+  });
+}
+const fail = e => { if(e && e.message !== 'SESION') toast(e.message || String(e), true); };
+
+const comps = m => String(m.comprobantes || '').split('\n').map(x => x.trim()).filter(x => /^https:\/\//.test(x));
+
+// Orden para el administrador: vales, rendiciones agrupadas por medio de pago, devoluciones; luego por fecha
+const ORD_TIPO = { 'Vale':0, 'Rendición':1, 'Devolución':2, 'Reintegro':3 };
+const ORD_MEDIO = { 'American Express':0, 'Visa':1, 'Visa personal':2, 'Efectivo':3 };
+const ordenStaff = (a, b) => ((ORD_TIPO[a.tipoSolicitud] ?? 9) - (ORD_TIPO[b.tipoSolicitud] ?? 9))
+  || ((ORD_MEDIO[a.medioPago] ?? 9) - (ORD_MEDIO[b.medioPago] ?? 9)) || String(a.fecha).localeCompare(String(b.fecha));
+function porMedio(list, cur){
+  const o = {}; list.forEach(m => { const k = m.medioPago || 'Sin medio'; o[k] = (o[k]||0) + (Number(m.monto)||0); });
+  return Object.keys(o).sort((a,b) => (ORD_MEDIO[a] ?? 9) - (ORD_MEDIO[b] ?? 9)).map(k => h(k) + ': <b>' + money(o[k], cur) + '</b>').join(' · ');
+}
+
+/* ============================ comprobantes ============================ */
+const MAX_MB = 10, MAX_ADJ = 5;
+function readFileData(file){
+  return new Promise((res, rej) => {
+    if(!/^(image\/|application\/pdf$)/.test(file.type)) return rej(new Error('El comprobante debe ser una foto o un PDF.'));
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error('No se pudo leer el archivo.'));
+    fr.onload = () => {
+      const url = fr.result;
+      const done = (dataUrl, type, name) => {
+        const data = dataUrl.slice(dataUrl.indexOf(',') + 1);
+        if(data.length * 0.75 > MAX_MB * 1024 * 1024) return rej(new Error('El archivo pesa más de ' + MAX_MB + ' MB.'));
+        res({ name, type, data });
+      };
+      // Fotos grandes: se achican a 2000 px para que suban rápido
+      if(/^image\/(jpeg|png|webp)$/.test(file.type) && file.size > 1.5 * 1024 * 1024){
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+          const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          done(cv.toDataURL('image/jpeg', 0.85), 'image/jpeg', file.name.replace(/\.[^.]+$/, '') + '.jpg');
+        };
+        img.onerror = () => done(url, file.type, file.name);
+        img.src = url;
+      } else if(/^image\/(heic|heif)$/.test(file.type) || /^image\/(jpeg|png|webp|gif)$/.test(file.type) || file.type === 'application/pdf') {
+        done(url, file.type, file.name);
+      } else rej(new Error('Formato no admitido. Usá JPG, PNG o PDF.'));
+    };
+    fr.readAsDataURL(file);
+  });
+}
+let attachTarget = null;
+const attachInput = document.createElement('input');
+attachInput.type = 'file'; attachInput.multiple = true; attachInput.accept = 'image/*,application/pdf'; attachInput.hidden = true;
+document.body.appendChild(attachInput);
+attachInput.addEventListener('change', async () => {
+  const list = Array.from(attachInput.files).slice(0, MAX_ADJ); attachInput.value = ''; if(!list.length || !attachTarget) return;
+  try{
+    const files = []; for(const f of list) files.push(await readFileData(f));
+    toast(files.length > 1 ? 'Subiendo ' + files.length + ' archivos…' : 'Subiendo comprobante…');
+    const rr = await call(S.role === 'admin' ? 'adminAttach' : 'attach', { id: attachTarget, files });
+    if(S.role === 'admin') await refreshAdmin(); else { await loadMe(); render(); }
+    toast(rr && rr.corregido ? '¡Gracias! Recibimos el comprobante corregido y la solicitud vuelve a revisión.' : (list.length > 1 ? 'Comprobantes adjuntados.' : 'Comprobante adjuntado.'));
+  }catch(e){ fail(e); }
+});
+
+/* ============================ arranque ============================ */
+async function boot(){
+  S.token = ss('rt_token'); S.role = ss('rt_role'); S.nivel = ss('rt_nivel') || 'admin'; S.nombre = ss('rt_nombre') || '';
+  try {
+    if(window.__INIT__ && window.__INIT__.cuentas) S.init = window.__INIT__;
+    else {
+      // Fuera de Apps Script: muestra al instante la lista guardada y la actualiza en segundo plano.
+      let cache = null; try { cache = JSON.parse(localStorage.getItem('rt_init') || 'null'); } catch(e){}
+      const fresh = call('init').then(d => { try { localStorage.setItem('rt_init', JSON.stringify(d)); } catch(e){} return d; });
+      if(cache && cache.cuentas){ S.init = cache; fresh.then(d => { S.init = d; if(!S.token && !S.modal && S.loginStep === 'choose') render(); }).catch(() => {}); }
+      else S.init = await fresh;
+    }
+  }
+  catch(e){ $('#app').innerHTML = '<div class="login"><div class="err-box">No se pudo conectar: '+h(e.message)+'</div></div>'; return; }
+  if(S.token){
+    S.booting = true;
+    try { if(S.role === 'admin') await loadAdmin(); else await loadMe(); }
+    catch(e){ S.token = null; }
+  }
+  S.booting = false;
+  render();
+}
+function logoutLocal(msg){
+  S.token = null; S.role = null; S.cuenta = null; S.me = null; S.ad = null; S.modal = null; S.loginStep = 'choose';
+  ss('rt_token', null); ss('rt_role', null); ss('rt_nivel', null); ss('rt_nombre', null); S.nivel = 'admin'; render(); if(msg) toast(msg, true);
+}
+async function loadMe(){ if(S._meFresh) S._meFresh = false; else S.me = await call('me'); S.cuenta = S.me.cuenta; if(!S.userCiclo) S.userCiclo = S.me.cicloActual || 'todos'; if(!S.rows.length) resetRows(); }
+async function loadAdmin(){ if(S._adFresh) S._adFresh = false; else S.ad = await call('adminData'); if(!S.ciclo) S.ciclo = S.ad.config.cicloActual || 'todos'; }
+
+// En celular las tablas se ven como tarjetas: cada celda lleva el título de su columna.
+const MOBILE = window.matchMedia('(max-width:640px)');
+function labelTables(root){
+  if(!MOBILE.matches) return;
+  (root || document).querySelectorAll('table.t').forEach(t => {
+    const hr = t.tHead && t.tHead.rows[0]; if(!hr) return;
+    const hs = []; for(const c of hr.cells){ const txt = c.textContent.trim(); for(let k = 0; k < (c.colSpan || 1); k++) hs.push(txt); }
+    for(const tb of [...t.tBodies, t.tFoot].filter(Boolean)) for(const tr of tb.rows){ let i = 0; for(const td of tr.cells){ if(!td.hasAttribute('data-l') && (td.colSpan || 1) === 1 && hs[i]) td.setAttribute('data-l', hs[i]); i += td.colSpan || 1; } }
+  });
+}
+if(MOBILE.addEventListener) MOBILE.addEventListener('change', () => { if(MOBILE.matches) labelTables(); });
+
+function render(){
+  if(!S.token) renderLogin();
+  else if(S.role === 'admin') renderAdmin();
+  else renderUser();
+  renderModal();
+  labelTables();
+}
+
+/* ============================ login ============================ */
+function renderLogin(){
+  const st = S.loginStep;
+  let body = '';
+  if(st === 'choose'){
+    body = `<div class="choice">
+      <button data-act="loginStep" data-v="EV"><b>EV</b><span>Estructuras de Voluntarios</span></button>
+      <button data-act="loginStep" data-v="STAFF"><b>Staff</b><span>Integrantes del equipo</span></button>
+    </div>
+    <p style="text-align:center"><button class="btn ghost small" data-act="loginStep" data-v="ADMIN">Ingreso administrador</button></p>`;
+  } else if(st === 'ADMIN'){
+    body = `<div class="card"><h2 style="margin-bottom:12px">Administración</h2>
+      <form data-form="adminLogin">
+      <div class="field"><label class="f" for="adm-quien">¿Quién ingresa?</label><select id="adm-quien"><option value="admin">Administrador</option>${S.init.cuentas.filter(c => c.tipo==='USUARIO').sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(c => `<option value="${h(c.id)}">Usuario: ${h(c.nombre)}</option>`).join('')}</select></div>
+      <div class="field"><label class="f" for="adm-pass">Contraseña</label>
+      <input type="password" id="adm-pass" autocomplete="current-password" required>
+      <button type="button" class="btn ghost small" style="padding:6px 0;margin-top:4px" data-act="forgot">Olvidé mi contraseña</button></div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn" data-act="loginStep" data-v="choose">Volver</button>
+      <button class="btn pri" style="margin-left:auto">Ingresar</button></div></form></div>`;
+  } else {
+    const list = S.init.cuentas.filter(c => c.tipo === st);
+    let opts = '';
+    if(st === 'EV'){
+      const paises = [...new Set(list.map(c => c.pais || 'Otras'))];
+      paises.forEach(p => { opts += `<optgroup label="${h(p)}">` + list.filter(c => (c.pais||'Otras') === p).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(c => `<option value="${h(c.id)}">${h(c.nombre)}</option>`).join('') + '</optgroup>'; });
+    } else {
+      opts = list.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(c => `<option value="${h(c.id)}">${h(c.nombre)}</option>`).join('');
+    }
+    body = `<div class="card"><h2 style="margin-bottom:12px">${st==='EV'?'Ingreso EV':'Ingreso Staff'}</h2>
+      <form data-form="login">
+      <div class="field"><label class="f" for="lg-cuenta">${st==='EV'?'¿A qué EV pertenecés?':'Seleccioná tu nombre'}</label>
+      <select id="lg-cuenta" required><option value="">Elegí…</option>${opts}</select></div>
+      <div class="field"><label class="f" for="lg-pin">Contraseña (PIN)</label>
+      <input type="password" id="lg-pin" autocomplete="current-password" required placeholder="Te la envía administración">
+      <button type="button" class="btn ghost small" style="padding:6px 0;margin-top:4px" data-act="forgot">Olvidé mi contraseña</button></div>
+      <div style="display:flex;gap:8px"><button type="button" class="btn" data-act="loginStep" data-v="choose">Volver</button>
+      <button class="btn pri" style="margin-left:auto">Ingresar</button></div></form></div>
+      <p class="small muted" style="text-align:center">¿No aparece tu ${st==='EV'?'EV':'nombre'}? Escribile a administración.</p>`;
+  }
+  $('#app').innerHTML = `<div class="login"><div class="logo"><h1>Reintegros EV y Staff</h1><div class="muted">Carga de gastos, vales y rendiciones</div></div>${body}</div>`;
+  const first = $('#lg-cuenta') || $('#adm-pass'); if(first) first.focus();
+}
+
+/* ============================ carga (formulario de renglones) ============================ */
+function emptyRow(){ return { categoria: S.role==='admin' ? '' : (S.cuenta && S.cuenta.tipo==='STAFF' ? 'Otros' : ''), fecha: today(), descripcion:'', monto:'', medioPago:'' }; }
+function resetRows(){ S.rows = [emptyRow()]; }
+
+function rowsForm(tipoCuenta, opts){
+  opts = opts || {};
+  const isSt = tipoCuenta === 'STAFF';
+  const tipo = S.tipoCarga;
+  const showMedio = isSt && tipo !== 'Vale';
+  const cls = !isSt ? 'cols-ev' : (showMedio ? 'cols-st' : 'cols-st-vale');
+  const L = S.init.categorias || ['GESC','GMED','Otros'];
+  const medios = S.init.medios;
+  const catLabel = { GESC:'GESC · Escolares', GMED:'GMED · Médicos', Otros:'Otros' };
+  let html = '';
+  if(isSt){
+    const tipos = opts.tipos || ['Vale','Rendición'];
+    html += `<div class="field"><label class="f">Tipo de solicitud</label><div class="seg">` +
+      tipos.map(t => `<button type="button" class="${t===tipo?'on':''}" data-act="tipoCarga" data-v="${h(t)}">${h(t)}</button>`).join('') + `</div></div>`;
+    html += `<div class="hint">${tipo==='Vale' ? '<b>Vale:</b> pedís dinero por adelantado. Indicá para qué lo necesitás y el monto. Una vez aprobado, se transfiere.'
+      : tipo==='Rendición' ? '<b>Rendición:</b> cargá los gastos que hiciste con el dinero de un vale, uno por renglón, con su medio de pago.'
+      : tipo==='Reintegro' ? '<b>Reintegro:</b> pago al integrante de un saldo a su favor (gastos con plata propia).'
+      : '<b>Devolución:</b> dinero que el integrante devuelve a AFS (reduce su saldo).'}</div>`;
+  }
+  html += `<div class="rows"><div class="row-h ${cls}"><div>#</div><div>Categoría</div><div>Fecha</div><div>Descripción</div><div style="text-align:right">Monto</div>${showMedio?'<div>Medio de pago</div>':''}<div>Comprobante</div><div></div></div>`;
+  const exige = opts.exige && !isSt;
+  S.rows.forEach((r, i) => {
+    html += `<div class="row ${cls}">
+      <div class="n">${i+1}</div>
+      <div><span class="lbl">Categoría</span><select data-row="${i}" data-k="categoria" aria-label="Categoría">${isSt?'':'<option value="">Elegí…</option>'}${L.map(c => `<option value="${c}" ${r.categoria===c?'selected':''}>${h(catLabel[c]||c)}</option>`).join('')}</select></div>
+      <div><span class="lbl">Fecha</span><input type="date" data-row="${i}" data-k="fecha" value="${h(r.fecha)}" max="${today()}" aria-label="Fecha"></div>
+      <div class="desc"><span class="lbl">Descripción</span><input type="text" data-row="${i}" data-k="descripcion" value="${h(r.descripcion)}" maxlength="300" placeholder="${isSt && tipo==='Vale' ? 'Para qué es el vale' : 'Motivo del gasto'}" aria-label="Descripción"></div>
+      <div><span class="lbl">Monto</span><input type="number" data-row="${i}" data-k="monto" value="${h(r.monto)}" min="0" step="0.01" inputmode="decimal" placeholder="0,00" style="text-align:right" aria-label="Monto"></div>
+      ${showMedio ? `<div><span class="lbl">Medio de pago</span><select data-row="${i}" data-k="medioPago" aria-label="Medio de pago"><option value="">Elegí…</option>${medios.map(m => `<option ${r.medioPago===m?'selected':''}>${h(m)}</option>`).join('')}</select></div>` : ''}
+      <div class="file"><span class="lbl">Comprobantes${exige?' (al menos uno)':''}</span>${(r.comprobantes||[]).map((f,k) => `<span class="fitem"><span class="fname" title="${h(f.name)}">✓ ${h(f.name)}</span><button type="button" class="x" data-act="delFile" data-i="${i}" data-k="${k}" title="Quitar ${h(f.name)}" aria-label="Quitar ${h(f.name)}" style="font-size:16px">×</button></span>`).join('')}${(r.comprobantes||[]).length < MAX_ADJ ? `<label class="btn sm">${r.leyendo?'Leyendo…':((r.comprobantes||[]).length?'+ Agregar otro':'Adjuntar foto o PDF')}<input type="file" accept="image/*,application/pdf" multiple data-rowfile="${i}" hidden></label>` : ''}</div>
+      <div><button type="button" class="x" data-act="delRow" data-i="${i}" title="Quitar renglón" aria-label="Quitar renglón">×</button></div>
+    </div>`;
+  });
+  html += `</div><div class="form-foot"><button type="button" class="btn" data-act="addRow">+ Agregar renglón</button>
+    <span class="tot">Total: <b id="rows-total">${money(sum(S.rows), opts.moneda)}</b></span>
+    <button type="button" class="btn pri" data-act="${opts.submitAct||'submitRows'}">${opts.submitLabel || 'Enviar solicitud'}</button></div>`;
+  return html;
+}
+
+function validRows(tipoCuenta){
+  const isSt = tipoCuenta === 'STAFF';
+  const rows = S.rows.filter(r => r.descripcion.trim() || Number(r.monto) || r.categoria && !isSt);
+  if(!rows.length) throw new Error('Completá al menos un renglón.');
+  rows.forEach((r, i) => {
+    const n = 'Renglón ' + (S.rows.indexOf(r)+1) + ': ';
+    if(!r.categoria) throw new Error(n + 'elegí la categoría.');
+    if(!r.fecha) throw new Error(n + 'falta la fecha.');
+    if(!r.descripcion.trim()) throw new Error(n + 'falta la descripción.');
+    if(!(Number(r.monto) > 0)) throw new Error(n + 'el monto debe ser mayor a 0.');
+    if(isSt && S.tipoCarga === 'Rendición' && !r.medioPago) throw new Error(n + 'elegí el medio de pago.');
+    if(r.leyendo) throw new Error(n + 'esperá a que termine de cargar el comprobante.');
+    if(S.role !== 'admin' && S.me && S.me.exigirComprobante && !isSt && !(r.comprobantes||[]).length) throw new Error(n + 'adjuntá el comprobante (foto o PDF).');
+  });
+  return rows.map(r => ({ categoria:r.categoria, fecha:r.fecha, descripcion:r.descripcion.trim(), monto:Number(r.monto),
+    medioPago: isSt && S.tipoCarga !== 'Vale' ? r.medioPago : '', tipoSolicitud: isSt ? S.tipoCarga : '',
+    comprobantes: (r.comprobantes||[]).map(f => ({ name:f.name, type:f.type, data:f.data })) }));
+}
+
+/* ============================ vista usuario ============================ */
+function staffSaldo(movs){
+  const ok = movs.filter(m => m.estado !== 'Rechazado');
+  const valesAprob = sum(ok.filter(m => m.tipoSolicitud==='Vale' && m.estado==='Aprobado'));
+  const valesPend = sum(ok.filter(m => m.tipoSolicitud==='Vale' && m.estado==='Pendiente'));
+  const rendido = sum(ok.filter(m => m.tipoSolicitud==='Rendición'));
+  const rendAprob = sum(ok.filter(m => m.tipoSolicitud==='Rendición' && m.estado==='Aprobado'));
+  const devol = sum(ok.filter(m => m.tipoSolicitud==='Devolución' && m.estado==='Aprobado'));
+  const reint = sum(ok.filter(m => m.tipoSolicitud==='Reintegro' && m.estado==='Aprobado'));
+  const saldo = valesAprob + reint - rendido - devol; // >0: a favor de AFS; <0: a favor del integrante
+  return { valesAprob, valesPend, rendido, rendAprob, devol, reint, saldo };
+}
+function saldoTxt(s, cur){
+  if(Math.abs(s) < 0.005) return '<span class="muted">Sin saldo</span>';
+  return s > 0 ? `<span class="neg">${money(s,cur)}</span> <span class="small muted">a favor de AFS</span>`
+               : `<span class="pos">${money(-s,cur)}</span> <span class="small muted">a favor del integrante</span>`;
+}
+
+function corrBox(movs){
+  const l = movs.filter(m => m.estado==='Corrección');
+  if(!l.length) return '';
+  return `<div class="corr-box" role="status"><p style="margin:0 0 6px"><b>¡Hola!</b> Revisamos ${l.length>1?'algunas solicitudes':'tu solicitud'} y necesitamos que ${l.length>1?'las':'la'} corrijas. Podés hacerlo desde acá mismo, sin cargar el gasto de nuevo. ¡Gracias!</p>
+    ${l.map(m => esDet(m)
+      ? `<div class="it"><div><b>${fd(m.fecha)} · ${h(m.descripcion)}</b> · ${money(m.monto,m.moneda)}<div class="small">${h(corrTxt(corrs(m).pop()))}</div>
+          <form data-form="fixDet" data-id="${h(m.id)}" class="det-fix"><label class="f" for="det-${h(m.id)}">Detalle correcto del gasto</label><div class="det-row"><input type="text" id="det-${h(m.id)}" value="${h(m.descripcion)}" maxlength="200" required><button class="btn sm corr" type="submit">Guardar detalle</button></div></form></div></div>`
+      : `<div class="it"><div><b>${fd(m.fecha)} · ${h(m.descripcion)}</b> · ${money(m.monto,m.moneda)}<div class="small">${h(corrTxt(corrs(m).pop()))}</div></div><button class="btn sm corr" data-act="attach" data-id="${h(m.id)}">Subir comprobante correcto</button></div>`).join('')}</div>`;
+}
+
+function renderUser(){
+  const c = S.cuenta, me = S.me, cur = c.moneda;
+  const ciclos = [...new Set(me.movs.map(m => m.ciclo).concat([me.cicloActual]).filter(Boolean))].sort().reverse();
+  const movs = me.movs.filter(m => S.userCiclo==='todos' || m.ciclo === S.userCiclo);
+  const pend = movs.filter(esPend), aprob = movs.filter(m => m.estado==='Aprobado');
+  const isSt = c.tipo === 'STAFF';
+  let kpis = '';
+  if(isSt){
+    const s = staffSaldo(movs);
+    kpis = `<div class="kpis">
+      <div class="kpi warn"><div class="l">Vales pendientes</div><div class="v">${money(s.valesPend,cur)}</div></div>
+      <div class="kpi pri"><div class="l">Vales recibidos</div><div class="v">${money(s.valesAprob,cur)}</div>${s.reint?`<div class="s">Reintegros recibidos: ${money(s.reint,cur)}</div>`:''}</div>
+      <div class="kpi"><div class="l">Rendido</div><div class="v">${money(s.rendido,cur)}</div>${s.devol?`<div class="s">Devoluciones: ${money(s.devol,cur)}</div>`:''}</div>
+      <div class="kpi ok"><div class="l">Saldo</div><div class="v" style="font-size:18px">${saldoTxt(s.saldo,cur)}</div></div></div>`;
+  } else {
+    kpis = `<div class="kpis">
+      <div class="kpi warn"><div class="l">Pendiente de aprobación</div><div class="v">${money(sum(pend),cur)}</div><div class="s">${pend.length} movimiento(s)</div></div>
+      <div class="kpi ok"><div class="l">Aprobado y transferido</div><div class="v">${money(sum(aprob),cur)}</div><div class="s">${aprob.length} movimiento(s)</div></div>
+      <div class="kpi pri"><div class="l">Total presentado</div><div class="v">${money(sum(movs.filter(m=>m.estado!=='Rechazado')),cur)}</div><div class="s">${S.userCiclo==='todos'?'Todos los ciclos':'Ciclo '+h(S.userCiclo)}</div></div></div>`;
+  }
+  const rows = movs.slice().sort((a,b) => (b.fecha+b.creado).localeCompare(a.fecha+a.creado)).map(m => `<tr>
+      <td class="nw">${fd(m.fecha)}</td>
+      ${isSt?`<td><span class="badge b-tag">${h(m.tipoSolicitud)}</span></td>`:''}
+      <td>${h(m.categoria)}</td>
+      <td>${h(m.descripcion)}${m.notaAdmin?`<div class="small muted">Nota: ${h(m.notaAdmin)}</div>`:''}${m.estado==='Corrección'?`<div class="small" style="color:#8a4b00">A corregir: ${h(corrTxt(corrs(m).pop()))}</div>`:''}</td>
+      ${isSt?`<td class="small">${h(m.medioPago)}</td>`:''}
+      <td class="num">${money(m.monto,m.moneda)}</td>
+      <td class="small nw">${comps(m).length ? '<span class="pos">✓ '+comps(m).length+' adjunto'+(comps(m).length>1?'s':'')+'</span>' : (m.estado==='Pendiente' && m.seccion==='EV' ? '<span class="badge b-pend">Falta</span>' : '')}${m.estado==='Pendiente'?` <button class="btn sm ghost" data-act="attach" data-id="${h(m.id)}">${comps(m).length?'+ Agregar':'Adjuntar'}</button>`:''}${m.estado==='Corrección'?(esDet(m)?` <button class="btn sm corr" data-act="goDet" data-id="${h(m.id)}">Corregir detalle</button>`:` <button class="btn sm corr" data-act="attach" data-id="${h(m.id)}">Subir correcto</button>`):''}</td>
+      <td>${badge(m.estado)}</td>
+      <td class="small nw">${m.fechaTransferencia?'Transf. '+fd(m.fechaTransferencia):(m.fechaAprobacion?'Aprob. '+fd(m.fechaAprobacion):'')}</td>
+      <td class="acts">${esPend(m)?`<button class="btn sm bad" data-act="userDel" data-id="${h(m.id)}">Borrar</button>`:''}</td></tr>`).join('');
+  $('#app').innerHTML = `
+    <div class="topbar"><div class="wrap"><div class="brand">Reintegros ${isSt?'Staff':'EV'}</div>
+      <div class="who">${isSt?'':'EV '}<b>${h(c.nombre)}</b></div><button class="btn sm" data-act="changePin">Cambiar contraseña</button><button class="btn sm" data-act="logout">Salir</button></div></div>
+    <div class="wrap">
+      ${corrBox(me.movs)}
+      ${kpis}
+      <div class="card"><div class="card-h"><h2>Nueva carga</h2><span class="small muted">Agregá un renglón por cada gasto.</span></div>
+        ${rowsForm(c.tipo, { moneda:cur, exige: me.exigirComprobante })}</div>
+      <div class="card"><div class="card-h"><h2>Mis movimientos</h2>
+        <select data-bind="userCiclo" style="max-width:200px" aria-label="Ciclo"><option value="todos" ${S.userCiclo==='todos'?'selected':''}>Todos los ciclos</option>${ciclos.map(x => `<option ${x===S.userCiclo?'selected':''} value="${h(x)}">Ciclo ${h(x)}</option>`).join('')}</select></div>
+        ${movs.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Fecha</th>${isSt?'<th>Tipo</th>':''}<th>Cat.</th><th>Descripción</th>${isSt?'<th>Medio</th>':''}<th class="num">Monto</th><th>Comprobante</th><th>Estado</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+          : '<div class="empty">Todavía no cargaste movimientos en este ciclo.</div>'}
+        <p class="small muted" style="margin:12px 0 0">Los movimientos pendientes se pueden borrar y volver a cargar. Una vez aprobados no se pueden modificar.</p>
+      </div>
+    </div>`;
+}
+
+/* ============================ vista administrador ============================ */
+function cuentasMap(){ const o = {}; S.ad.cuentas.forEach(c => o[c.id] = c); return o; }
+function movsCiclo(){ return S.ad.movs.filter(m => S.ciclo === 'todos' || m.ciclo === S.ciclo); }
+function aggCuenta(list){
+  const ok = list.filter(m => m.estado !== 'Rechazado');
+  return { n: list.length, total: sum(ok), pend: sum(ok.filter(esPend)), pendN: ok.filter(esPend).length,
+    aprob: sum(ok.filter(m => m.estado==='Aprobado')), ultimo: list.map(m => m.creado).sort().pop() || '' };
+}
+
+function renderAdmin(){
+  const ad = S.ad, cfg = ad.config;
+  const ciclos = [...new Set(ad.movs.map(m => m.ciclo).concat([cfg.cicloActual]).filter(Boolean))].sort().reverse();
+  const pendN = ad.movs.filter(m => m.estado === 'Pendiente').length;
+  const tabs = [['panel','Panel general'],['pend','Pendientes'],['hist','Historial'],['cierre','Cierre de ciclo']].concat(esAdm() ? [['cuentas','Cuentas'],['config','Configuración']] : []);
+  if(!esAdm() && (S.view === 'cuentas' || S.view === 'config')) S.view = 'panel';
+  let main = '';
+  if(S.view === 'detalle') main = viewDetalle();
+  else if(S.view === 'pend') main = viewPend();
+  else if(S.view === 'hist') main = viewHist();
+  else if(S.view === 'cierre') main = viewCierre();
+  else if(S.view === 'cuentas') main = viewCuentas();
+  else if(S.view === 'config') main = viewConfig();
+  else main = viewPanel();
+  $('#app').innerHTML = `
+    <div class="topbar"><div class="wrap"><div class="brand">Reintegros · ${esAdm() ? 'Administración' : 'Revisión'}</div>
+      ${esAdm() ? '' : `<span class="who">Usuario: <b>${h(S.nombre)}</b></span><button class="btn sm" data-act="changePin">Cambiar contraseña</button>`}
+      <label class="who" for="ciclo-sel">Ciclo</label>
+      <select id="ciclo-sel" data-bind="ciclo"><option value="todos" ${S.ciclo==='todos'?'selected':''}>Todos</option>${ciclos.map(x => `<option ${x===S.ciclo?'selected':''} value="${h(x)}">${h(x)}${x===cfg.cicloActual?' (actual)':''}</option>`).join('')}</select>
+      <button class="btn sm" data-act="refresh" title="Actualizar datos">Actualizar</button>
+      <button class="btn sm" data-act="logout">Salir</button></div></div>
+    <div class="nav"><div class="wrap">${tabs.map(t => `<button class="${(S.view===t[0] || (S.view==='detalle' && t[0]===S.prevView))?'on':''}" data-act="view" data-v="${t[0]}">${t[1]}${t[0]==='pend'&&pendN?`<span class="count">${pendN}</span>`:''}</button>`).join('')}</div></div>
+    <div class="wrap">${main}</div>`;
+}
+
+function viewPanel(){
+  const cm = cuentasMap(), movs = movsCiclo();
+  const allPend = S.ad.movs.filter(m => m.estado==='Pendiente');
+  const evPend = allPend.filter(m => m.seccion==='EV');
+  const valesPend = allPend.filter(m => m.tipoSolicitud==='Vale');
+  const rendPend = allPend.filter(m => m.tipoSolicitud==='Rendición');
+  const aprobados = movs.filter(m => m.estado==='Aprobado' && (m.seccion==='EV' || m.tipoSolicitud==='Vale'));
+  const rendPres = movs.filter(m => m.tipoSolicitud==='Rendición' && m.estado!=='Rechazado');
+  const kpis = `<div class="kpis">
+    <div class="kpi warn"><div class="l">EV · pendiente de transferir</div><div class="v">${curStr(byCur(evPend))}</div><div class="s">${evPend.length} movimiento(s) · ${new Set(evPend.map(m=>m.cuentaId)).size} EV</div></div>
+    <div class="kpi warn"><div class="l">Staff · vales pendientes</div><div class="v">${curStr(byCur(valesPend))}</div><div class="s">${valesPend.length} vale(s)</div></div>
+    <div class="kpi pri"><div class="l">Rendiciones por revisar</div><div class="v">${rendPend.length}</div><div class="s">${curStr(byCur(rendPend))}</div></div>
+    <div class="kpi ok"><div class="l">Transferido en el ciclo</div><div class="v">${curStr(byCur(aprobados))}</div><div class="s">${aprobados.length} aprobado(s) · rendiciones presentadas ${curStr(byCur(rendPres))}</div></div>
+  </div>`;
+  // EV
+  const evs = S.ad.cuentas.filter(c => c.tipo==='EV');
+  const evRows = evs.map(c => ({ c, a: aggCuenta(movs.filter(m => m.cuentaId===c.id)) }))
+    .filter(x => S.showAllEv || x.a.n > 0)
+    .sort((x,y) => (y.a.pend>0) - (x.a.pend>0) || x.c.nombre.localeCompare(y.c.nombre,'es'));
+  const evTot = {}; evRows.forEach(x => { const k = x.c.moneda||'ARS'; evTot[k] = evTot[k] || {total:0,pend:0,aprob:0,n:0}; evTot[k].total+=x.a.total; evTot[k].pend+=x.a.pend; evTot[k].aprob+=x.a.aprob; evTot[k].n+=x.a.n; });
+  const evTable = evRows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>EV</th><th>País</th><th class="num">Movs.</th><th class="num">Total presentado</th><th class="num">Pendiente</th><th class="num">Aprobado</th><th>Última carga</th></tr></thead><tbody>
+    ${evRows.map(x => `<tr class="click" data-act="detalle" data-id="${h(x.c.id)}"><td><b>${h(x.c.nombre)}</b></td><td class="small">${h(x.c.pais)}</td><td class="num">${x.a.n}</td><td class="num">${money(x.a.total,x.c.moneda)}</td>
+      <td class="num">${x.a.pend?`<span class="badge b-pend">${money(x.a.pend,x.c.moneda)}</span>`:'<span class="muted">—</span>'}</td><td class="num">${money(x.a.aprob,x.c.moneda)}</td><td class="small nw">${fdt(x.a.ultimo)}</td></tr>`).join('')}
+    </tbody><tfoot>${Object.keys(evTot).sort().map(k => `<tr><td>Total ${k}</td><td></td><td class="num">${evTot[k].n}</td><td class="num">${money(evTot[k].total,k)}</td><td class="num">${money(evTot[k].pend,k)}</td><td class="num">${money(evTot[k].aprob,k)}</td><td></td></tr>`).join('')}</tfoot></table></div>`
+    : '<div class="empty">Ninguna EV cargó movimientos en este ciclo.</div>';
+  // Staff
+  const sts = S.ad.cuentas.filter(c => c.tipo==='STAFF');
+  const stRows = sts.map(c => { const l = movs.filter(m => m.cuentaId===c.id); return { c, n:l.length, s: staffSaldo(l), rendPend: l.filter(m=>m.tipoSolicitud==='Rendición'&&m.estado==='Pendiente').length }; })
+    .filter(x => S.showAllEv || x.n > 0 || Math.abs(x.s.saldo) > 0.005)
+    .sort((x,y) => (y.s.valesPend>0) - (x.s.valesPend>0) || x.c.nombre.localeCompare(y.c.nombre,'es'));
+  const t = k => sum(stRows.map(x => ({monto:x.s[k]})));
+  const stTable = stRows.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Integrante</th><th class="num">Vales pendientes</th><th class="num">Vales entregados</th><th class="num">Rendido</th><th class="num">Reintegros</th><th class="num">Devoluciones</th><th class="num">Saldo</th><th>A favor de</th></tr></thead><tbody>
+    ${stRows.map(x => `<tr class="click" data-act="detalle" data-id="${h(x.c.id)}"><td><b>${h(x.c.nombre)}</b>${x.rendPend?` <span class="badge b-tag">${x.rendPend} rend. por revisar</span>`:''}</td>
+      <td class="num">${x.s.valesPend?`<span class="badge b-pend">${money(x.s.valesPend,x.c.moneda)}</span>`:'<span class="muted">—</span>'}</td>
+      <td class="num">${money(x.s.valesAprob,x.c.moneda)}</td><td class="num">${money(x.s.rendido,x.c.moneda)}</td><td class="num">${x.s.reint?money(x.s.reint,x.c.moneda):'<span class="muted">—</span>'}</td><td class="num">${x.s.devol?money(x.s.devol,x.c.moneda):'<span class="muted">—</span>'}</td>
+      <td class="num"><b class="${x.s.saldo>0.005?'neg':x.s.saldo<-0.005?'pos':''}">${money(Math.abs(x.s.saldo),x.c.moneda)}</b></td>
+      <td class="small">${x.s.saldo>0.005?'AFS':x.s.saldo<-0.005?'Integrante':'<span class="muted">Sin saldo</span>'}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td><td class="num">${money(t('valesPend'))}</td><td class="num">${money(t('valesAprob'))}</td><td class="num">${money(t('rendido'))}</td><td class="num">${money(t('reint'))}</td><td class="num">${money(t('devol'))}</td><td class="num">${money(Math.abs(t('saldo')))}</td><td class="small">${t('saldo')>0.005?'AFS (neto)':t('saldo')<-0.005?'Integrantes (neto)':''}</td></tr></tfoot></table></div>`
+    : '<div class="empty">Ningún integrante del Staff cargó movimientos en este ciclo.</div>';
+  return kpis + `
+    ${allPend.length ? `<div class="hint" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span>Hay <b>${allPend.length}</b> solicitud(es) pendiente(s) de revisión.</span><button class="btn sm pri" data-act="view" data-v="pend" style="margin-left:auto">Revisar pendientes</button></div>` : ''}
+    <div class="card"><div class="card-h"><h2>EV</h2><label class="small muted"><input type="checkbox" data-bind="showAllEv" ${S.showAllEv?'checked':''}> Mostrar también cuentas sin cargas</label></div>${evTable}</div>
+    <div class="card"><div class="card-h"><h2>Staff</h2><span class="small muted">Saldo = vales entregados + reintegros − rendido − devoluciones</span></div>${stTable}</div>`;
+}
+
+function movTable(list, o){
+  o = o || {};
+  const cm = cuentasMap();
+  if(!list.length) return `<div class="empty">${o.empty || 'No hay movimientos.'}</div>`;
+  const showSt = list.some(m => m.seccion==='STAFF');
+  return `<div class="tbl-wrap"><table class="t"><thead><tr>${o.check?'<th><input type="checkbox" data-act="checkAll" data-g="'+h(o.group||'')+'" aria-label="Seleccionar todos"></th>':''}<th>Fecha</th>${o.cuenta?'<th>Cuenta</th>':''}${showSt?'<th>Tipo</th>':''}<th>Cat.</th><th>Descripción</th>${showSt?'<th>Medio</th>':''}<th class="num">Monto</th><th>Comprob.</th><th>Estado</th><th>Aprob. / Transf.</th>${o.ciclo?'<th>Ciclo</th>':''}<th></th></tr></thead><tbody>
+  ${list.map(m => `<tr>
+    ${o.check?`<td><input type="checkbox" data-sel="${h(m.id)}" data-g="${h(o.group||'')}" ${S.pendSel[m.id]?'checked':''} aria-label="Seleccionar"></td>`:''}
+    <td class="nw">${fd(m.fecha)}</td>
+    ${o.cuenta?`<td><a href="#" data-act="detalle" data-id="${h(m.cuentaId)}">${h((cm[m.cuentaId]||{}).nombre || m.cuenta)}</a> <span class="small muted">${m.seccion==='EV'?'EV':'Staff'}</span></td>`:''}
+    ${showSt?`<td>${m.tipoSolicitud?`<span class="badge b-tag">${h(m.tipoSolicitud)}</span>`:''}</td>`:''}
+    <td>${h(m.categoria)}</td>
+    <td>${h(m.descripcion)}${m.notaAdmin?`<div class="small muted">Nota: ${h(m.notaAdmin)}</div>`:''}${m.estado==='Corrección'?`<div class="small" style="color:#8a4b00">Corrección pedida: ${h(corrTxt(corrs(m).pop()))}</div>`:(corrs(m).length?`<div class="small muted">Ya se pidió corrección ${corrs(m).length===1?'1 vez':corrs(m).length+' veces'}</div>`:'')}<div class="small muted">Cargado ${fdt(m.creado)}${m.creadoPor==='Administrador'?' por administración':''}</div></td>
+    ${showSt?`<td class="small">${h(m.medioPago)}</td>`:''}
+    <td class="num">${money(m.monto,m.moneda)}</td>
+    <td><span class="clip">${comps(m).map((u,k) => `<a href="${h(u)}" target="_blank" rel="noopener">Ver${comps(m).length>1?' '+(k+1):''}</a>`).join('')}${!comps(m).length && !['Vale','Reintegro'].includes(m.tipoSolicitud) ? '<span class="badge b-gray">Sin comprobante</span>' : ''}</span></td>
+    <td>${badge(m.estado)}${m.emailEnviado && m.estado!=='Pendiente' ? `<div class="small muted" title="${h(m.emailEnviado)}">${/^\d{4}-/.test(m.emailEnviado)?'✉ enviado':h(m.emailEnviado)}</div>`:''}</td>
+    <td class="small nw">${m.fechaAprobacion?'Aprob. '+fdt(m.fechaAprobacion):''}${m.fechaTransferencia?'<br>Transf. '+fd(m.fechaTransferencia):''}${m.revisadoPor && m.estado!=='Pendiente'?'<br><span class="muted">por '+h(m.revisadoPor.replace('Usuario: ',''))+'</span>':''}</td>
+    ${o.ciclo?`<td class="small">${h(m.ciclo)}</td>`:''}
+    <td class="acts">${esPend(m)?`<button class="btn sm ok" data-act="approveOne" data-id="${h(m.id)}">Aprobar</button> ${m.estado==='Pendiente' && m.seccion==='EV'?`<button class="btn sm corr" data-act="correctOne" data-id="${h(m.id)}" title="Pedir que vuelva a cargar el comprobante">Corrección</button> `:''}<button class="btn sm bad" data-act="rejectOne" data-id="${h(m.id)}">Rechazar</button> `:''}<button class="btn sm ghost" data-act="attach" data-id="${h(m.id)}" title="Adjuntar comprobante" aria-label="Adjuntar comprobante">📎</button>${esAdm()?`<button class="btn sm ghost" data-act="editMov" data-id="${h(m.id)}" title="Editar" aria-label="Editar">✎</button>${!esPend(m)?` <button class="btn sm ghost" data-act="reopen" data-id="${h(m.id)}" title="Volver a pendiente">↺</button>`:''}`:''}</td>
+  </tr>`).join('')}</tbody>${o.total?`<tfoot><tr><td colspan="99" class="num">Total: ${curStr(byCur(list.filter(m=>m.estado!=='Rechazado')))}</td></tr></tfoot>`:''}</table></div>`;
+}
+
+function viewPend(){
+  const cm = cuentasMap();
+  const fsec = S.f.pendSec || 'todos';
+  let pend = S.ad.movs.filter(m => fsec==='Corrección' ? m.estado==='Corrección' : m.estado==='Pendiente');
+  if(fsec === 'EV') pend = pend.filter(m => m.seccion==='EV');
+  if(fsec === 'Vale') pend = pend.filter(m => m.tipoSolicitud==='Vale');
+  if(fsec === 'Rendición') pend = pend.filter(m => m.tipoSolicitud==='Rendición');
+  const groups = {};
+  pend.forEach(m => (groups[m.cuentaId] = groups[m.cuentaId] || []).push(m));
+  const ids = Object.keys(groups).sort((a,b) => { const A = cm[a]||{}, B = cm[b]||{}; return (A.tipo||'').localeCompare(B.tipo||'') || (A.nombre||'').localeCompare(B.nombre||'','es'); });
+  const selIds = pend.filter(m => S.pendSel[m.id]).map(m => m.id);
+  const selList = pend.filter(m => S.pendSel[m.id]);
+  return `<div class="card"><div class="card-h"><h2>Solicitudes pendientes</h2>
+      <div class="seg">${[['todos','Todas'],['EV','EV'],['Vale','Vales Staff'],['Rendición','Rendiciones Staff'],['Corrección','En corrección (' + S.ad.movs.filter(m=>m.estado==='Corrección').length + ')']].map(x => `<button class="${fsec===x[0]?'on':''}" data-act="pendSec" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <span class="small muted">${pend.length} pendiente(s) · ${curStr(byCur(pend))}</span>
+      <span style="margin-left:auto" class="small">${selIds.length ? `<b>${selIds.length}</b> seleccionado(s) · ${curStr(byCur(selList))}` : ''}</span>
+      <button class="btn bad" data-act="rejectSel" ${selIds.length?'':'disabled'}>Rechazar selección</button>
+      <button class="btn ok" data-act="approveSel" ${selIds.length?'':'disabled'}>Aprobar selección</button></div>
+    ${ids.length ? ids.map(id => { const c = cm[id] || {nombre:'(cuenta eliminada)'}; const l = groups[id].sort(ordenStaff); return `<div class="grp"><div class="grp-h">
+        <span class="name"><a href="#" data-act="detalle" data-id="${h(id)}">${h(c.nombre)}</a> <span class="small muted">${c.tipo==='EV'?'EV · '+h(c.pais):'Staff'}</span>${c.email?'':' <span class="badge b-gray" title="Cargá el email en Cuentas">sin email</span>'}</span>
+        <span>${l.length} mov. · <b>${money(sum(l), c.moneda)}</b></span>
+        <button class="btn sm ok" data-act="approveGroup" data-id="${h(id)}">Aprobar todo</button></div>
+        ${movTable(l, { check:true, group:id })}</div>`; }).join('') : '<div class="empty">No hay solicitudes pendientes. ✓</div>'}
+  </div>`;
+}
+
+function viewDetalle(){
+  const c = cuentasMap()[S.detailId];
+  if(!c) return '<div class="empty">Cuenta no encontrada.</div>';
+  const list = movsCiclo().filter(m => m.cuentaId === c.id).sort((a,b) => (b.fecha+b.creado).localeCompare(a.fecha+a.creado));
+  const isSt = c.tipo === 'STAFF', cur = c.moneda;
+  let resumen = '';
+  if(isSt){
+    const s = staffSaldo(list);
+    const vales = list.filter(m => m.tipoSolicitud==='Vale'), rend = list.filter(m => m.tipoSolicitud==='Rendición').sort(ordenStaff), dev = list.filter(m => m.tipoSolicitud==='Devolución'), rei = list.filter(m => m.tipoSolicitud==='Reintegro');
+    resumen = `<div class="kpis">
+      <div class="kpi warn"><div class="l">Vales pendientes</div><div class="v">${money(s.valesPend,cur)}</div></div>
+      <div class="kpi pri"><div class="l">Vales entregados</div><div class="v">${money(s.valesAprob,cur)}</div>${s.reint?`<div class="s">Reintegros pagados: ${money(s.reint,cur)}</div>`:''}</div>
+      <div class="kpi"><div class="l">Rendido</div><div class="v">${money(s.rendido,cur)}</div><div class="s">Aprobado: ${money(s.rendAprob,cur)}${s.devol?' · Devoluciones: '+money(s.devol,cur):''}</div></div>
+      <div class="kpi ok"><div class="l">Saldo</div><div class="v" style="font-size:18px">${saldoTxt(s.saldo,cur)}</div>${s.saldo < -0.005 && esAdm() ? `<button class="btn sm ok" style="margin-top:8px" data-act="reintegrar" data-id="${h(c.id)}" data-monto="${-s.saldo}">Reintegrar saldo</button>` : ''}</div></div>
+      <div class="card"><div class="card-h"><h2>Vales</h2><span class="small muted">${vales.length}</span></div>${movTable(vales,{total:true, empty:'Sin vales.'})}</div>
+      <div class="card"><div class="card-h"><h2>Rendiciones</h2><span class="small muted">${porMedio(rend.filter(m=>m.estado!=='Rechazado'), cur)}</span></div>${movTable(rend,{total:true, empty:'Sin rendiciones.'})}</div>
+      ${rei.length?`<div class="card"><div class="card-h"><h2>Reintegros de saldo</h2></div>${movTable(rei,{total:true})}</div>`:''}
+      ${dev.length?`<div class="card"><div class="card-h"><h2>Devoluciones</h2></div>${movTable(dev,{total:true})}</div>`:''}`;
+  } else {
+    const a = aggCuenta(list);
+    const cats = ['GESC','GMED','Otros'].map(k => `<div class="kpi"><div class="l">${k}</div><div class="v">${money(sum(list.filter(m=>m.categoria===k && m.estado!=='Rechazado')),cur)}</div></div>`).join('');
+    resumen = `<div class="kpis"><div class="kpi warn"><div class="l">Pendiente</div><div class="v">${money(a.pend,cur)}</div><div class="s">${a.pendN} mov.</div></div>
+      <div class="kpi ok"><div class="l">Aprobado</div><div class="v">${money(a.aprob,cur)}</div></div>${cats}</div>
+      <div class="card"><div class="card-h"><h2>Movimientos</h2><span class="small muted">${list.length}</span></div>${movTable(list,{total:true, empty:'Esta cuenta no tiene movimientos en el ciclo seleccionado.'})}</div>`;
+  }
+  const pend = list.filter(m => m.estado==='Pendiente');
+  return `<div class="card"><div class="card-h"><button class="btn sm" data-act="back">← Volver</button>
+      <h2>${h(c.nombre)} <span class="small muted">${isSt?'Staff':'EV · '+h(c.pais)} · ${h(cur)}</span></h2>
+      ${pend.length?`<button class="btn ok" data-act="approveGroup" data-id="${h(c.id)}">Aprobar ${pend.length} pendiente(s)</button>`:''}
+      ${esAdm()?`<button class="btn" data-act="adminAdd" data-id="${h(c.id)}">+ Agregar movimiento</button>
+      <button class="btn" data-act="editCuenta" data-id="${h(c.id)}">Editar cuenta</button>`:''}</div>
+      <div class="small muted">Email: ${c.email?h(c.email):'<b>sin email cargado</b> (no se enviarán avisos)'} · Ciclo: ${S.ciclo==='todos'?'todos':h(S.ciclo)}</div></div>
+    ${resumen}`;
+}
+
+function histFiltered(){
+  const f = S.f, cm = cuentasMap();
+  const q = (f.q||'').toLowerCase();
+  return movsCiclo().filter(m =>
+    (!f.sec || m.seccion===f.sec) && (!f.cuenta || m.cuentaId===f.cuenta) && (!f.estado || m.estado===f.estado) &&
+    (!f.cat || m.categoria===f.cat) && (!f.tipo || m.tipoSolicitud===f.tipo) &&
+    (!f.desde || m.fecha >= f.desde) && (!f.hasta || m.fecha <= f.hasta) &&
+    (!q || (m.descripcion+' '+((cm[m.cuentaId]||{}).nombre||m.cuenta)+' '+m.notaAdmin).toLowerCase().includes(q))
+  ).sort((a,b) => (b.fecha+b.creado).localeCompare(a.fecha+a.creado));
+}
+function viewHist(){
+  if(S.histMode === 'log'){
+    const q = (S.f.logq||'').toLowerCase();
+    const log = S.ad.log.filter(l => !q || JSON.stringify(l).toLowerCase().includes(q)).slice(0, 400);
+    return `<div class="card"><div class="card-h"><h2>Historial</h2><div class="seg"><button data-act="histMode" data-v="movs">Movimientos</button><button class="on" data-act="histMode" data-v="log">Registro de cambios</button></div></div>
+      <div class="filters"><input type="search" placeholder="Buscar…" data-bind="f.logq" value="${h(S.f.logq||'')}"></div>
+      <p class="small muted">Cada carga, aprobación, edición y cambio queda registrado acá y en la pestaña «Registro» de la planilla. Nada se borra.</p>
+      ${log.length?`<div class="tbl-wrap"><table class="t"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Cuenta</th><th>Detalle</th></tr></thead><tbody>${log.map(l => `<tr><td class="nw small">${fdt(l.fecha)}</td><td class="small">${h(l.usuario)}</td><td><b>${h(l.accion)}</b></td><td class="small">${h(l.cuenta)}</td><td class="small" style="word-break:break-word">${h(l.detalle)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Sin registros.</div>'}</div>`;
+  }
+  const f = S.f, cuentas = S.ad.cuentas.slice().sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.nombre.localeCompare(b.nombre,'es'));
+  const list = histFiltered();
+  const sel = (k, opts, ph) => `<select data-bind="f.${k}"><option value="">${ph}</option>${opts.map(o => `<option value="${h(o[0])}" ${f[k]===o[0]?'selected':''}>${h(o[1])}</option>`).join('')}</select>`;
+  return `<div class="card"><div class="card-h"><h2>Historial</h2><div class="seg"><button class="on" data-act="histMode" data-v="movs">Movimientos</button><button data-act="histMode" data-v="log">Registro de cambios</button></div>
+    <button class="btn" data-act="csvHist">Descargar CSV</button></div>
+    <div class="filters">
+      <input type="search" placeholder="Buscar descripción o cuenta…" data-bind="f.q" value="${h(f.q||'')}">
+      ${sel('sec', [['EV','EV'],['STAFF','Staff']], 'Sección: todas')}
+      ${sel('cuenta', cuentas.map(c => [c.id, (c.tipo==='EV'?'EV · ':'Staff · ')+c.nombre]), 'Cuenta: todas')}
+      ${sel('estado', [['Pendiente','Pendiente'],['Aprobado','Aprobado'],['Rechazado','Rechazado']], 'Estado: todos')}
+      ${sel('cat', [['GESC','GESC'],['GMED','GMED'],['Otros','Otros']], 'Categoría: todas')}
+      ${sel('tipo', [['Vale','Vale'],['Rendición','Rendición'],['Devolución','Devolución']], 'Tipo: todos')}
+      <input type="date" data-bind="f.desde" value="${h(f.desde||'')}" title="Desde" aria-label="Desde">
+      <input type="date" data-bind="f.hasta" value="${h(f.hasta||'')}" title="Hasta" aria-label="Hasta">
+      <button class="btn ghost" data-act="clearF">Limpiar</button>
+    </div>
+    <div class="small muted" style="margin-bottom:8px">${list.length} movimiento(s)</div>
+    ${movTable(list, { cuenta:true, ciclo:true, total:true, empty:'No hay movimientos con esos filtros.' })}</div>`;
+}
+
+function cierreData(){
+  const movs = movsCiclo().filter(m => m.estado !== 'Rechazado');
+  const ev = S.ad.cuentas.filter(c => c.tipo==='EV').map(c => {
+    const l = movs.filter(m => m.cuentaId===c.id);
+    const ap = l.filter(m => m.estado==='Aprobado');
+    return { c, n:l.length, gesc:sum(ap.filter(m=>m.categoria==='GESC')), gmed:sum(ap.filter(m=>m.categoria==='GMED')), otros:sum(ap.filter(m=>m.categoria==='Otros')), aprob:sum(ap), pend:sum(l.filter(esPend)), corrN: l.reduce((a,m)=>a+corrs(m).length,0) };
+  }).filter(x => x.n).sort((a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es'));
+  const st = S.ad.cuentas.filter(c => c.tipo==='STAFF').map(c => ({ c, n: movs.filter(m => m.cuentaId===c.id).length, s: staffSaldo(movs.filter(m => m.cuentaId===c.id)) }))
+    .filter(x => x.n).sort((a,b)=>a.c.nombre.localeCompare(b.c.nombre,'es'));
+  return { ev, st };
+}
+function corrStats(){
+  const movs = movsCiclo(), cm = cuentasMap(), porMot = {}, porEv = {};
+  movs.forEach(m => corrs(m).forEach(c => { porMot[c.motivo] = (porMot[c.motivo]||0) + 1; const n = (cm[m.cuentaId]||{}).nombre || m.cuenta; porEv[n] = (porEv[n]||0) + 1; }));
+  const tot = Object.values(porMot).reduce((a,b)=>a+b,0);
+  if(!tot) return '';
+  const tabla = (o, t) => `<table class="t"><thead><tr><th>${t}</th><th class="num">Veces</th><th class="num">%</th></tr></thead><tbody>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<tr><td>${h(k)}</td><td class="num">${v}</td><td class="num">${Math.round(v*100/tot)}%</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="card"><div class="card-h"><h2>Correcciones solicitadas</h2><span class="small muted">${tot} en total</span></div><div class="split"><div class="tbl-wrap">${tabla(porMot,'Motivo')}</div><div class="tbl-wrap">${tabla(porEv,'Cuenta')}</div></div></div>`;
+}
+
+function viewCierre(){
+  const d = cierreData();
+  return corrStats() + `<div class="hint">Resumen del ciclo <b>${S.ciclo==='todos'?'(todos los ciclos)':h(S.ciclo)}</b> para comparar con las rendiciones de cada EV e integrante. Los importes por categoría son solo de movimientos aprobados. Hacé clic en una fila para ver el detalle.</div>
+  <div class="card"><div class="card-h"><h2>EV</h2><button class="btn" data-act="csvCierre">Descargar CSV del cierre</button></div>
+  ${d.ev.length?`<div class="tbl-wrap"><table class="t"><thead><tr><th>EV</th><th>País</th><th class="num">Movs.</th><th class="num">GESC</th><th class="num">GMED</th><th class="num">Otros</th><th class="num">Total aprobado</th><th class="num">Pendiente</th></tr></thead><tbody>
+  ${d.ev.map(x => `<tr class="click" data-act="detalle" data-id="${h(x.c.id)}"><td><b>${h(x.c.nombre)}</b></td><td class="small">${h(x.c.pais)}</td><td class="num">${x.n}</td><td class="num">${money(x.gesc,x.c.moneda)}</td><td class="num">${money(x.gmed,x.c.moneda)}</td><td class="num">${money(x.otros,x.c.moneda)}</td><td class="num"><b>${money(x.aprob,x.c.moneda)}</b></td><td class="num">${x.pend?`<span class="badge b-pend">${money(x.pend,x.c.moneda)}</span>`:'—'}</td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="empty">Sin movimientos de EV.</div>'}</div>
+  <div class="card"><div class="card-h"><h2>Staff · vales y rendiciones</h2></div>
+  ${d.st.length?`<div class="tbl-wrap"><table class="t"><thead><tr><th>Integrante</th><th class="num">Vales entregados</th><th class="num">Rendido</th><th class="num">Rendido aprobado</th><th class="num">Reintegros</th><th class="num">Devoluciones</th><th class="num">Saldo</th><th>A favor de</th></tr></thead><tbody>
+  ${d.st.map(x => `<tr class="click" data-act="detalle" data-id="${h(x.c.id)}"><td><b>${h(x.c.nombre)}</b></td><td class="num">${money(x.s.valesAprob,x.c.moneda)}</td><td class="num">${money(x.s.rendido,x.c.moneda)}</td><td class="num">${money(x.s.rendAprob,x.c.moneda)}</td><td class="num">${money(x.s.reint,x.c.moneda)}</td><td class="num">${money(x.s.devol,x.c.moneda)}</td><td class="num"><b>${money(Math.abs(x.s.saldo),x.c.moneda)}</b></td><td>${x.s.saldo>0.005?'<span class="neg">AFS</span>':x.s.saldo<-0.005?'<span class="pos">Integrante</span>':'<span class="muted">Sin saldo</span>'}</td></tr>`).join('')}
+  </tbody></table></div>`:'<div class="empty">Sin movimientos de Staff.</div>'}</div>`;
+}
+
+function viewCuentas(){
+  const tab = (tipo) => {
+    const l = S.ad.cuentas.filter(c => c.tipo===tipo).sort((a,b)=>(a.pais||'').localeCompare(b.pais||'')||a.nombre.localeCompare(b.nombre,'es'));
+    return `<div class="tbl-wrap"><table class="t"><thead><tr><th>${tipo==='EV'?'EV':tipo==='USUARIO'?'Usuario':'Integrante'}</th>${tipo==='EV'?'<th>País</th>':''}<th>Moneda</th><th>Email para avisos</th><th>PIN</th><th>Estado</th><th></th></tr></thead><tbody>
+    ${l.map(c => `<tr><td><b>${h(c.nombre)}</b></td>${tipo==='EV'?`<td class="small">${h(c.pais)}</td>`:''}<td class="small">${h(c.moneda)}</td>
+      <td class="small">${c.email?h(c.email):'<span class="badge b-gray">sin email</span>'}</td>
+      <td class="nw"><code>${S.f.showPins?h(c.pin):'••••••'}</code></td>
+      <td>${c.activo?'<span class="badge b-ok">Activa</span>':'<span class="badge b-gray">Inactiva</span>'}</td>
+      <td class="acts"><button class="btn sm" data-act="editCuenta" data-id="${h(c.id)}">Editar</button> <button class="btn sm ghost" data-act="resetPin" data-id="${h(c.id)}">Nuevo PIN</button></td></tr>`).join('')}</tbody></table></div>`;
+  };
+  return `<div class="hint">Cada EV e integrante entra con su <b>contraseña (PIN)</b>. Pueden cambiarla ellos mismos o pedir que se la enviemos por email con «Olvidé mi contraseña»; acá siempre ves la actual. Cargá el <b>email</b> de cada cuenta para que reciban el aviso automático cuando aprobás y transferís.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn pri" data-act="newCuenta" data-v="EV">+ Nueva EV</button><button class="btn pri" data-act="newCuenta" data-v="STAFF">+ Nuevo integrante</button><button class="btn pri" data-act="newCuenta" data-v="USUARIO">+ Nuevo usuario</button>
+  <button class="btn" data-act="togglePins" style="margin-left:auto">${S.f.showPins?'Ocultar PINs':'Mostrar PINs'}</button><button class="btn" data-act="pinList">Listado de PINs para enviar</button></div>
+  <div class="card"><div class="card-h"><h2>EV</h2></div>${tab('EV')}</div>
+  <div class="card"><div class="card-h"><h2>Staff</h2></div>${tab('STAFF')}</div>
+  <div class="card"><div class="card-h"><h2>Usuarios</h2><span class="small muted">Entran en «Ingreso administrador». Pueden revisar, aprobar, rechazar y pedir correcciones. No ven Cuentas ni Configuración y no pueden editar movimientos ni reintegrar saldos. Cada acción queda registrada con su nombre.</span></div>${S.ad.cuentas.some(c => c.tipo==='USUARIO') ? tab('USUARIO') : '<div class="empty">Todavía no hay usuarios. Creá uno con «+ Nuevo usuario».</div>'}</div>`;
+}
+
+function viewConfig(){
+  return `<div class="grid g2"><div class="card"><h2 style="margin-bottom:12px">Ciclo actual</h2>
+    <p class="small muted">Cada movimiento nuevo queda asociado al ciclo actual. Al empezar un ciclo nuevo, cambialo acá: el historial de los ciclos anteriores se conserva y se puede consultar con el selector de arriba.</p>
+    <form data-form="cfgCiclo"><div class="field"><label class="f" for="cfg-ciclo">Ciclo</label><input type="text" id="cfg-ciclo" value="${h(S.ad.config.cicloActual)}" required></div><button class="btn pri">Guardar ciclo</button></form></div>
+    <div class="card"><h2 style="margin-bottom:12px">Contraseña de administrador</h2>
+    <form data-form="cfgPass"><div class="field"><label class="f" for="cfg-p1">Nueva contraseña</label><input type="password" id="cfg-p1" minlength="6" required autocomplete="new-password"></div>
+    <div class="field"><label class="f" for="cfg-p2">Repetir</label><input type="password" id="cfg-p2" minlength="6" required autocomplete="new-password"></div><button class="btn pri">Cambiar contraseña</button></form></div></div>
+    <div class="card"><h2 style="margin-bottom:12px">Comprobantes</h2>
+      <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="cfg-exige" data-act="cfgExige" ${S.ad.config.exigirComprobante?'checked':''}> <span>Exigir comprobante en cada gasto de las EV <span class="small muted">(en el Staff, vales y rendiciones, es opcional)</span></span></label>
+      <p class="small muted" style="margin:10px 0 0">Los archivos se guardan en tu Google Drive, en una carpeta por EV o integrante. ${S.ad.config.carpetaUrl?`<a href="${h(S.ad.config.carpetaUrl)}" target="_blank" rel="noopener">Abrir carpeta de comprobantes</a>`:'La carpeta se crea con el primer comprobante.'}</p></div>
+    <div class="card"><h2 style="margin-bottom:8px">Datos y Finnegans</h2><p class="small muted" style="margin:0">Todos los datos están en la planilla de Google vinculada (pestañas Movimientos, Cuentas y Registro). Desde «Historial» podés filtrar y descargar un CSV para registrar en Finnegans.</p></div>`;
+}
+
+/* ============================ modales ============================ */
+function openModal(m){ S.modal = m; renderModal(); }
+function closeModal(){ S.modal = null; renderModal(); }
+function renderModal(){
+  const root = $('#modal-root'); const m = S.modal;
+  if(!m){ root.innerHTML = ''; return; }
+  let inner = '';
+  const cm = S.ad ? cuentasMap() : {};
+  if(m.type === 'approve'){
+    const list = S.ad.movs.filter(x => m.ids.includes(x.id));
+    const cuentas = [...new Set(list.map(x => x.cuentaId))].map(id => cm[id]).filter(Boolean);
+    const transf = list.filter(x => x.seccion==='EV' || x.tipoSolicitud==='Vale');
+    const sinEmail = [...new Set(transf.map(x => x.cuentaId))].map(id => cm[id]).filter(c => c && !c.email);
+    inner = `<h2>Aprobar ${list.length} movimiento(s)</h2>
+      <p>${cuentas.length===1?'Cuenta: <b>'+h(cuentas[0].nombre)+'</b>':cuentas.length+' cuentas'} · Total: <b>${curStr(byCur(list))}</b></p>
+      ${transf.length?`<p class="small">A transferir: <b>${curStr(byCur(transf))}</b></p>`:''}
+      ${transf.length<list.length?`<p class="small muted">${transf.length?'Las rendiciones y devoluciones incluidas':'Las rendiciones y devoluciones'} se aprueban sin transferencia y sin email.</p>`:''}
+      <form data-form="approve"><div class="grid g2">${transf.length?`<div class="field"><label class="f" for="ap-fecha">Fecha de transferencia</label><input type="date" id="ap-fecha" value="${today()}" required></div>`:''}
+      ${transf.length?`<div class="field" style="align-self:end"><label class="small"><input type="checkbox" id="ap-mail" checked> Enviar email de aviso de transferencia</label></div>`:''}</div>
+      ${transf.length?`<div class="field"><label class="f" for="ap-nota">Nota para el email (opcional)</label><input type="text" id="ap-nota" maxlength="300" placeholder="Ej.: Transferencia a la cuenta habitual"></div>`:''}
+      ${sinEmail.length?`<div class="err-box">Sin email cargado (no recibirán aviso): ${sinEmail.map(c=>h(c.nombre)).join(', ')}</div>`:''}
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn ok">Aprobar${transf.length?' y registrar transferencia':''}</button></div></form>`;
+  } else if(m.type === 'reintegro'){
+    const c = cm[m.id];
+    inner = `<h2>Reintegrar saldo · ${h(c.nombre)}</h2>
+      <p class="small muted">Se registra como «Reintegro» aprobado y transferido, y el saldo a favor del integrante baja en ese monto.</p>
+      <form data-form="reintegro"><div class="grid g2">
+      <div class="field"><label class="f" for="ri-monto">Monto (${h(c.moneda)})</label><input type="number" id="ri-monto" step="0.01" min="0.01" value="${Math.round(m.monto*100)/100}" required></div>
+      <div class="field"><label class="f" for="ri-fecha">Fecha de transferencia</label><input type="date" id="ri-fecha" value="${today()}" required></div></div>
+      <div class="field"><label class="f" for="ri-nota">Nota (opcional, va en el email)</label><input type="text" id="ri-nota" maxlength="300" placeholder="Ej.: Saldo de rendición de noviembre"></div>
+      <label class="small"><input type="checkbox" id="ri-mail" checked> Enviar email de aviso de transferencia</label>
+      ${c.email?'':'<div class="err-box" style="margin-top:10px">Este integrante no tiene email cargado: no recibirá aviso.</div>'}
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn ok">Registrar transferencia</button></div></form>`;
+  } else if(m.type === 'correct'){
+    const list = S.ad.movs.filter(x => m.ids.includes(x.id));
+    const c = cm[list[0].cuentaId] || {};
+    inner = `<h2>Solicitar corrección</h2>
+      <p class="small muted">${h(c.nombre)} · ${list.map(x => h(x.descripcion) + ' (' + money(x.monto, x.moneda) + ')').join(', ')}</p>
+      <form data-form="correct"><div class="motivos" role="radiogroup" aria-label="Motivo">${S.ad.listas.motivos.map((t,i) => `<label><input type="radio" name="cr-mot" value="${h(t)}" ${i===0?'checked':''}> <span>${h(t)}</span></label>`).join('')}</div>
+      <div class="field"><label class="f" for="cr-com">Comentario (opcional; obligatorio si elegís «Otro»)</label><input type="text" id="cr-com" maxlength="300" placeholder="Ej.: El ticket es de otra fecha"></div>
+      <p class="small" style="background:#fff7e8;border-radius:8px;padding:8px 10px;margin:0 0 8px">La EV va a ver: «¡Hola! Revisamos tu comprobante y necesitamos que lo vuelvas a cargar: <i>motivo</i>. Podés subir el archivo correcto desde esta misma solicitud. ¡Gracias!»</p>
+      <label class="small"><input type="checkbox" id="cr-mail" checked> Avisar también por email</label>
+      ${c.email?'':'<div class="err-box" style="margin-top:8px">Esta cuenta no tiene email: lo va a ver al entrar a la plataforma.</div>'}
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn corr">Enviar corrección</button></div></form>`;
+  } else if(m.type === 'reject'){
+    inner = `<h2>Rechazar ${m.ids.length} movimiento(s)</h2><form data-form="reject">
+      <div class="field"><label class="f" for="rj-motivo">Motivo (se envía por email)</label><textarea id="rj-motivo" rows="3" maxlength="300" required></textarea></div>
+      <label class="small"><input type="checkbox" id="rj-mail" checked> Enviar email de aviso</label>
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn bad">Rechazar</button></div></form>`;
+  } else if(m.type === 'edit'){
+    const x = S.ad.movs.find(y => y.id === m.id); const L = S.ad.listas;
+    inner = `<h2>Editar movimiento</h2><p class="small muted">${h((cm[x.cuentaId]||{}).nombre||x.cuenta)} · ${badge(x.estado)} · Los cambios quedan en el registro.</p>
+      <form data-form="edit"><div class="grid g2">
+      <div class="field"><label class="f">Fecha</label><input type="date" id="ed-fecha" value="${h(x.fecha)}" required></div>
+      <div class="field"><label class="f">Monto (${h(x.moneda)})</label><input type="number" id="ed-monto" step="0.01" min="0" value="${h(x.monto)}" required></div>
+      <div class="field"><label class="f">Categoría</label><select id="ed-cat">${L.categorias.map(c => `<option ${c===x.categoria?'selected':''}>${c}</option>`).join('')}</select></div>
+      ${x.seccion==='STAFF'?`<div class="field"><label class="f">Tipo</label><select id="ed-tipo">${L.tipos.map(c => `<option ${c===x.tipoSolicitud?'selected':''}>${h(c)}</option>`).join('')}</select></div>
+      <div class="field"><label class="f">Medio de pago</label><select id="ed-medio"><option value="">—</option>${L.medios.map(c => `<option ${c===x.medioPago?'selected':''}>${h(c)}</option>`).join('')}</select></div>`:''}
+      ${x.estado==='Aprobado'?`<div class="field"><label class="f">Fecha de transferencia</label><input type="date" id="ed-ftr" value="${h(x.fechaTransferencia)}"></div>`:''}
+      </div><div class="field"><label class="f">Descripción</label><input type="text" id="ed-desc" value="${h(x.descripcion)}" maxlength="300" required></div>
+      <div class="field"><label class="f">Nota de administración</label><input type="text" id="ed-nota" value="${h(x.notaAdmin)}" maxlength="300"></div>
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn pri">Guardar cambios</button></div></form>`;
+  } else if(m.type === 'cuenta'){
+    const c = m.id ? cm[m.id] : { tipo:m.tipo, nombre:'', pais: m.tipo==='EV'?'Argentina':'Argentina', moneda:'ARS', email:'', activo:true };
+    const esU = c.tipo === 'USUARIO';
+    inner = `<h2>${m.id?'Editar':(c.tipo==='EV'?'Nueva':'Nuevo')} ${c.tipo==='EV'?'EV':esU?'usuario':'integrante del Staff'}</h2><form data-form="cuenta">
+      <div class="field"><label class="f" for="cu-nombre">${c.tipo==='EV'?'Nombre de la EV':'Nombre y apellido'}</label><input type="text" id="cu-nombre" value="${h(c.nombre)}" required maxlength="80"></div>
+      <div class="grid g2" ${esU?'hidden':''}><div class="field"><label class="f" for="cu-pais">País</label><input type="text" id="cu-pais" value="${h(c.pais)}" list="paises"><datalist id="paises"><option>Argentina</option><option>Uruguay</option></datalist></div>
+      <div class="field"><label class="f" for="cu-moneda">Moneda</label><select id="cu-moneda">${S.ad.listas.monedas.map(x => `<option ${x===c.moneda?'selected':''}>${x}</option>`).join('')}</select></div></div>
+      <div class="field"><label class="f" for="cu-email">${c.tipo==='USUARIO'?'Email (para recuperar la contraseña)':'Email para avisos'}</label><input type="text" id="cu-email" value="${h(c.email)}" placeholder="nombre@ejemplo.org (varios: separados por coma)"></div>
+      ${m.id?`<label class="small"><input type="checkbox" id="cu-activo" ${c.activo?'checked':''}> Cuenta activa (si la desactivás, no aparece al ingresar; su historial se conserva)</label>`:''}
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn pri">Guardar</button></div></form>`;
+  } else if(m.type === 'add'){
+    const c = cm[m.id];
+    inner = `<h2>Agregar movimiento · ${h(c.nombre)}</h2><p class="small muted">Se carga como pendiente y queda registrado como cargado por administración.</p>${rowsForm(c.tipo, { moneda:c.moneda, tipos:S.ad.listas.tipos, submitAct:'submitAdminAdd', submitLabel:'Guardar' })}
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cerrar</button></div>`;
+  } else if(m.type === 'pins'){
+    const txt = S.ad.cuentas.filter(c => c.activo).sort((a,b)=>a.tipo.localeCompare(b.tipo)||a.nombre.localeCompare(b.nombre,'es')).map(c => (c.tipo==='EV'?'EV ':c.tipo==='USUARIO'?'Usuario ':'Staff ')+c.nombre+'\tPIN: '+c.pin).join('\n');
+    inner = `<h2>Listado de PINs</h2><p class="small muted">Copiá y enviá a cada EV o integrante solo su propio PIN.</p><textarea rows="16" readonly style="font-family:monospace;font-size:13px">${h(txt)}</textarea>
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cerrar</button></div>`;
+  } else if(m.type === 'pin'){
+    inner = `<h2>Cambiar contraseña</h2><form data-form="pin">
+      <div class="field"><label class="f" for="pw-a">Contraseña actual</label><input type="password" id="pw-a" autocomplete="current-password" required></div>
+      <div class="field"><label class="f" for="pw-n">Nueva contraseña</label><input type="password" id="pw-n" autocomplete="new-password" minlength="4" maxlength="30" required></div>
+      <div class="field"><label class="f" for="pw-r">Repetir nueva contraseña</label><input type="password" id="pw-r" autocomplete="new-password" minlength="4" maxlength="30" required></div>
+      <p class="small muted">Entre 4 y 30 caracteres (números o letras), sin espacios. ${S.cuenta && S.cuenta.tipo==='EV'?'Si la cambiás, avisale al resto de tu EV.':''}</p>
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn pri">Guardar</button></div></form>`;
+  } else if(m.type === 'info'){
+    inner = `<h2>${h(m.title)}</h2><div>${m.html}</div><div class="foot"><button type="button" class="btn pri" data-act="closeModal">Entendido</button></div>`;
+  }
+  root.innerHTML = `<div class="ov" data-act="ovClick"><div class="modal ${m.type==='add'?'wide':''}" role="dialog" aria-modal="true">${inner}</div></div>`;
+  const f = root.querySelector('input:not([type=checkbox]):not([readonly]),textarea:not([readonly])'); if(f) f.focus();
+}
+
+/* ============================ acciones ============================ */
+function selectedPendIds(){ return S.ad.movs.filter(m => m.estado==='Pendiente' && S.pendSel[m.id]).map(m => m.id); }
+async function refreshAdmin(){ await loadAdmin(); render(); }
+
+const ACT = {
+  loginStep: el => { S.loginStep = el.dataset.v; render(); },
+  logout: () => { const t = S.token; logoutLocal(); rawCall('logout', {}, t).catch(() => {}); },
+  tipoCarga: el => { S.tipoCarga = el.dataset.v; render(); },
+  addRow: () => { const last = S.rows[S.rows.length-1]; const r = emptyRow(); if(last){ r.fecha = last.fecha; r.categoria = last.categoria; r.medioPago = last.medioPago; } S.rows.push(r); render(); const ins = document.querySelectorAll('[data-k=descripcion]'); if(ins.length) ins[ins.length-1].focus(); },
+  delFile: el => { S.rows[Number(el.dataset.i)].comprobantes.splice(Number(el.dataset.k), 1); render(); },
+  attach: el => { attachTarget = el.dataset.id; attachInput.click(); },
+  goDet: el => { const i = document.getElementById('det-' + el.dataset.id); if(i){ i.scrollIntoView({block:'center'}); i.focus(); i.select(); } },
+  delRow: el => { S.rows.splice(Number(el.dataset.i), 1); if(!S.rows.length) resetRows(); render(); },
+  submitRows: async el => {
+    let rows; try{ rows = validRows(S.cuenta.tipo); }catch(e){ return toast(e.message, true); }
+    el.disabled = true;
+    if(rows.some(r => r.comprobantes.length)) toast('Subiendo comprobantes…');
+    try{ const r = await call('addMovs', { rows }); resetRows(); await loadMe(); render(); toast('Listo: se enviaron ' + r.creados + ' movimiento(s).'); }
+    catch(e){ fail(e); el.disabled = false; }
+  },
+  userDel: async el => { if(!confirmInline(el, '¿Borrar?')) return; try{ await call('deleteMov', { id: el.dataset.id }); await loadMe(); render(); toast('Movimiento borrado.'); }catch(e){ fail(e); } },
+  view: el => { S.view = el.dataset.v; S.detailId = null; render(); window.scrollTo(0,0); },
+  refresh: async () => { S._adFresh = false; try{ await refreshAdmin(); toast('Datos actualizados.'); }catch(e){ fail(e); } },
+  detalle: (el, ev) => { ev.preventDefault(); if(S.view !== 'detalle') S.prevView = S.view; S.view = 'detalle'; S.detailId = el.dataset.id; render(); window.scrollTo(0,0); },
+  back: () => { S.view = S.prevView || 'panel'; render(); },
+  pendSec: el => { S.f.pendSec = el.dataset.v; render(); },
+  approveOne: el => openModal({ type:'approve', ids:[el.dataset.id] }),
+  correctOne: el => openModal({ type:'correct', ids:[el.dataset.id] }),
+  rejectOne: el => openModal({ type:'reject', ids:[el.dataset.id] }),
+  approveSel: () => { const ids = selectedPendIds(); if(ids.length) openModal({ type:'approve', ids }); },
+  rejectSel: () => { const ids = selectedPendIds(); if(ids.length) openModal({ type:'reject', ids }); },
+  approveGroup: el => { const ids = S.ad.movs.filter(m => m.estado==='Pendiente' && m.cuentaId===el.dataset.id && (S.view==='detalle' || S.ciclo==='todos' || true)).map(m => m.id); openModal({ type:'approve', ids }); },
+  editMov: el => openModal({ type:'edit', id: el.dataset.id }),
+  reopen: async el => { if(!confirmInline(el, '¿Volver a pendiente?')) return; try{ await call('reopen', { id: el.dataset.id }); await refreshAdmin(); toast('El movimiento volvió a pendiente.'); }catch(e){ fail(e); } },
+  adminAdd: el => { S.rows = [emptyRow()]; S.rows[0].categoria = cuentasMap()[el.dataset.id].tipo==='STAFF'?'Otros':''; S.tipoCarga = 'Vale'; openModal({ type:'add', id: el.dataset.id }); },
+  submitAdminAdd: async el => {
+    const c = cuentasMap()[S.modal.id];
+    let rows; try{ rows = validRows(c.tipo); }catch(e){ return toast(e.message, true); }
+    el.disabled = true;
+    try{ await call('adminAddMovs', { cuentaId: c.id, rows }); closeModal(); await refreshAdmin(); toast('Movimiento(s) agregado(s) como pendiente(s).'); }
+    catch(e){ fail(e); el.disabled = false; }
+  },
+  editCuenta: el => openModal({ type:'cuenta', id: el.dataset.id }),
+  newCuenta: el => openModal({ type:'cuenta', tipo: el.dataset.v }),
+  resetPin: async el => { const c = cuentasMap()[el.dataset.id]; if(!confirmInline(el, '¿Seguro?')) return;
+    try{ const r = await call('resetPin', { id: c.id }); await refreshAdmin(); openModal({ type:'info', title:'Nuevo PIN', html:`<p>El nuevo PIN de <b>${h(c.nombre)}</b> es:</p><p style="font-size:28px;font-weight:800;letter-spacing:.15em">${h(r.pin)}</p><p class="small muted">El PIN anterior dejó de funcionar.</p>` }); }catch(e){ fail(e); } },
+  cfgExige: async el => { try{ await call('saveConfig', { exigirComprobante: el.checked }); await refreshAdmin(); toast(el.checked ? 'El comprobante ahora es obligatorio.' : 'El comprobante ahora es opcional.'); }catch(e){ fail(e); } },
+  reintegrar: el => openModal({ type:'reintegro', id: el.dataset.id, monto: Number(el.dataset.monto) }),
+  changePin: () => openModal({ type:'pin' }),
+  forgot: async el => {
+    const cuentaId = $('#lg-cuenta') ? $('#lg-cuenta').value : ($('#adm-quien').value === 'admin' ? '' : $('#adm-quien').value);
+    if(!$('#lg-cuenta') && !cuentaId) return openModal({ type:'info', title:'Contraseña de administrador', html:'<p>La contraseña de administrador está en la pestaña «Config» de tu planilla de Google.</p>' });
+    if(!cuentaId) return toast('Primero elegí tu ' + (S.loginStep==='EV'?'EV':'nombre') + ' en la lista.', true);
+    el.disabled = true;
+    try{ const r = await call('forgotPin', { cuentaId });
+      openModal({ type:'info', title:'Recuperar contraseña', html: r.enviado
+        ? `<p>${r.repetido?'Ya te la enviamos hace un momento a':'Te enviamos la contraseña por email a'} <b>${h(r.email)}</b>.</p><p class="small muted">Revisá también la carpeta de spam. Puede tardar un par de minutos.</p>`
+        : '<p>Esta cuenta no tiene un email registrado, así que no podemos enviarla.</p><p>Pedile la contraseña a administración.</p>' }); }
+    catch(e){ fail(e); }
+    el.disabled = false;
+  },
+  togglePins: () => { S.f.showPins = !S.f.showPins; render(); },
+  pinList: () => openModal({ type:'pins' }),
+  histMode: el => { S.histMode = el.dataset.v; render(); },
+  clearF: () => { S.f = { pendSec:S.f.pendSec, showPins:S.f.showPins }; render(); },
+  csvHist: () => {
+    const cm = cuentasMap();
+    const rows = [['ID','Sección','Cuenta','País','Ciclo','Fecha','Categoría','Tipo','Medio de pago','Descripción','Monto','Moneda','Estado','Cargado','Fecha aprobación','Fecha transferencia','Nota','Comprobantes']]
+      .concat(histFiltered().map(m => [m.id, m.seccion, (cm[m.cuentaId]||{}).nombre||m.cuenta, (cm[m.cuentaId]||{}).pais||'', m.ciclo, m.fecha, m.categoria, m.tipoSolicitud, m.medioPago, m.descripcion, String(m.monto).replace('.',','), m.moneda, m.estado, m.creado, m.fechaAprobacion, m.fechaTransferencia, m.notaAdmin, comps(m).join(' ')]));
+    downloadCsv('movimientos-' + (S.ciclo||'todos') + '.csv', rows);
+  },
+  csvCierre: () => {
+    const d = cierreData(); const n = v => String(Math.round(v*100)/100).replace('.',',');
+    const rows = [['Sección','Cuenta','País','Moneda','Movimientos','GESC aprobado','GMED aprobado','Otros aprobado','Total aprobado','Pendiente','Vales entregados','Rendido','Rendido aprobado','Reintegros','Devoluciones','Saldo','A favor de']]
+      .concat(d.ev.map(x => ['EV', x.c.nombre, x.c.pais, x.c.moneda, x.n, n(x.gesc), n(x.gmed), n(x.otros), n(x.aprob), n(x.pend), '', '', '', '', '', '', '']))
+      .concat(d.st.map(x => ['Staff', x.c.nombre, x.c.pais, x.c.moneda, x.n, '', '', '', '', n(x.s.valesPend), n(x.s.valesAprob), n(x.s.rendido), n(x.s.rendAprob), n(x.s.reint), n(x.s.devol), n(Math.abs(x.s.saldo)), x.s.saldo>0.005?'AFS':x.s.saldo<-0.005?'Integrante':'']));
+    downloadCsv('cierre-' + (S.ciclo||'todos') + '.csv', rows);
+  },
+  closeModal: () => closeModal(),
+  ovClick: (el, ev) => { if(ev.target === el) closeModal(); },
+  checkAll: el => { document.querySelectorAll(`[data-sel][data-g="${CSS.escape(el.dataset.g)}"]`).forEach(cb => { S.pendSel[cb.dataset.sel] = el.checked; }); render(); },
+};
+
+// Doble clic de confirmación sin diálogos del navegador
+function confirmInline(el, txt){
+  if(el.dataset.armed){ return true; }
+  const orig = el.textContent; el.dataset.armed = '1'; el.textContent = txt; el.classList.add('bad');
+  setTimeout(() => { if(el.isConnected){ delete el.dataset.armed; el.textContent = orig; } }, 3000);
+  return false;
+}
+
+function downloadCsv(name, rows){
+  const csv = '﻿' + rows.map(r => r.map(v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+const FORMS = {
+  fixDet: async f => {
+    const id = f.dataset.id, d = f.querySelector('input').value.trim(); if(!d) return;
+    const b = f.querySelector('button'); b.disabled = true;
+    try{ await call('fixDetalle', { id, descripcion: d }); await loadMe(); render(); toast('¡Gracias! Guardamos el detalle corregido y la solicitud vuelve a revisión.'); }
+    catch(e){ b.disabled = false; fail(e); }
+  },
+  login: async f => {
+    const cuentaId = $('#lg-cuenta').value, pin = $('#lg-pin').value;
+    if(!cuentaId) return toast('Elegí una cuenta.', true);
+    try{ const r = await call('login', { cuentaId, pin }); S.token = r.token; S.role = 'user'; S.cuenta = r.cuenta; ss('rt_token', r.token); ss('rt_role', 'user');
+      S.rows = []; S.tipoCarga = 'Rendición'; S.userCiclo = null; await loadMe(); render(); }catch(e){ fail(e); }
+  },
+  adminLogin: async () => {
+    const quien = $('#adm-quien').value;
+    try{ const r = await call('adminLogin', quien === 'admin' ? { password: $('#adm-pass').value } : { cuentaId: quien, password: $('#adm-pass').value });
+      S.token = r.token; S.role = 'admin'; S.nivel = r.nivel; S.nombre = r.nombre || ''; S.cuenta = r.cuenta || null;
+      ss('rt_token', r.token); ss('rt_role', 'admin'); ss('rt_nivel', r.nivel); ss('rt_nombre', S.nombre);
+      S.view = 'panel'; await loadAdmin(); render(); }catch(e){ fail(e); }
+  },
+  approve: async f => {
+    const ids = S.modal.ids, fecha = $('#ap-fecha') ? $('#ap-fecha').value : '';
+    const btn = f.querySelector('button.ok'); btn.disabled = true;
+    try{
+      const r = await call('approve', { ids, fechaTransferencia: fecha, nota: $('#ap-nota') ? $('#ap-nota').value.trim() : '', enviarEmail: $('#ap-mail') ? $('#ap-mail').checked : false });
+      ids.forEach(id => delete S.pendSel[id]); closeModal(); await refreshAdmin();
+      let msg = r.aprobados + ' aprobado(s).'; if(r.emails.enviados) msg += ' Emails enviados: ' + r.emails.enviados + '.';
+      toast(msg);
+      if(r.emails.errores.length) openModal({ type:'info', title:'Aprobado, pero hubo errores con el email', html:'<ul>' + r.emails.errores.map(x => '<li>'+h(x)+'</li>').join('') + '</ul>' });
+    }catch(e){ fail(e); btn.disabled = false; }
+  },
+  reintegro: async f => {
+    const btn = f.querySelector('button.ok'); btn.disabled = true;
+    try{ const r = await call('reintegrarSaldo', { cuentaId: S.modal.id, monto: $('#ri-monto').value, fechaTransferencia: $('#ri-fecha').value, nota: $('#ri-nota').value.trim(), enviarEmail: $('#ri-mail').checked });
+      closeModal(); await refreshAdmin(); toast('Reintegro registrado.' + (r.email === 'OK' ? ' Email enviado.' : '')); }
+    catch(e){ fail(e); btn.disabled = false; }
+  },
+  pin: async f => {
+    const a = $('#pw-a').value, n = $('#pw-n').value.trim(), r2 = $('#pw-r').value.trim();
+    if(n !== r2) return toast('Las contraseñas nuevas no coinciden.', true);
+    if(!/^\S{4,30}$/.test(n)) return toast('La contraseña debe tener entre 4 y 30 caracteres, sin espacios.', true);
+    const btn = f.querySelector('button.pri'); btn.disabled = true;
+    try{ await call('changePin', { actual: a, nuevo: n }); closeModal(); toast('Contraseña cambiada.'); }
+    catch(e){ fail(e); btn.disabled = false; }
+  },
+  correct: async f => {
+    const mot = (f.querySelector('input[name=cr-mot]:checked') || {}).value, com = $('#cr-com').value.trim();
+    if(mot === 'Otro' && !com) return toast('Escribí el motivo de la corrección.', true);
+    const ids = S.modal.ids, btn = f.querySelector('button.corr'); btn.disabled = true;
+    try{ await call('correct', { ids, motivo: mot, comentario: com, enviarEmail: $('#cr-mail').checked }); ids.forEach(id => delete S.pendSel[id]); closeModal(); await refreshAdmin(); toast('Corrección solicitada.'); }
+    catch(e){ fail(e); btn.disabled = false; }
+  },
+  reject: async f => {
+    const ids = S.modal.ids; const btn = f.querySelector('button.bad'); btn.disabled = true;
+    try{ const r = await call('reject', { ids, motivo: $('#rj-motivo').value, enviarEmail: $('#rj-mail').checked }); ids.forEach(id => delete S.pendSel[id]); closeModal(); await refreshAdmin(); toast(r.rechazados + ' rechazado(s).'); }
+    catch(e){ fail(e); btn.disabled = false; }
+  },
+  edit: async () => {
+    const x = S.ad.movs.find(y => y.id === S.modal.id);
+    const fields = { fecha: $('#ed-fecha').value, monto: $('#ed-monto').value, categoria: $('#ed-cat').value, descripcion: $('#ed-desc').value.trim(), notaAdmin: $('#ed-nota').value.trim() };
+    if($('#ed-tipo')){ fields.tipoSolicitud = $('#ed-tipo').value; fields.medioPago = $('#ed-medio').value; }
+    if($('#ed-ftr')) fields.fechaTransferencia = $('#ed-ftr').value;
+    try{ const r = await call('editMov', { id: x.id, fields }); closeModal(); await refreshAdmin(); toast(r.cambios ? 'Cambios guardados.' : 'Sin cambios.'); }catch(e){ fail(e); }
+  },
+  cuenta: async () => {
+    const m = S.modal; const c = m.id ? cuentasMap()[m.id] : null;
+    const p = { id: m.id || '', tipo: c ? c.tipo : m.tipo, nombre: $('#cu-nombre').value, pais: $('#cu-pais').value, moneda: $('#cu-moneda').value, email: $('#cu-email').value, activo: $('#cu-activo') ? $('#cu-activo').checked : true };
+    try{ const r = await call('saveCuenta', p); closeModal(); await refreshAdmin();
+      if(r.pin) openModal({ type:'info', title:'Cuenta creada', html:`<p><b>${h(p.nombre)}</b> ya puede ingresar con el PIN:</p><p style="font-size:28px;font-weight:800;letter-spacing:.15em">${h(r.pin)}</p>` });
+      else toast('Cuenta guardada.'); }catch(e){ fail(e); }
+  },
+  cfgCiclo: async () => { try{ await call('saveConfig', { cicloActual: $('#cfg-ciclo').value }); S.ciclo = $('#cfg-ciclo').value.trim(); await refreshAdmin(); toast('Ciclo actualizado.'); }catch(e){ fail(e); } },
+  cfgPass: async () => { const a = $('#cfg-p1').value, b = $('#cfg-p2').value; if(a !== b) return toast('Las contraseñas no coinciden.', true);
+    try{ await call('saveConfig', { adminPassword: a }); toast('Contraseña cambiada.'); $('#cfg-p1').value = ''; $('#cfg-p2').value = ''; }catch(e){ fail(e); } },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if(!el) return;
+  const fn = ACT[el.dataset.act]; if(!fn) return;
+  if(el.tagName === 'A') e.preventDefault();
+  fn(el, e);
+});
+document.addEventListener('submit', e => { const f = e.target.closest('[data-form]'); if(!f) return; e.preventDefault(); const fn = FORMS[f.dataset.form]; if(fn) fn(f); });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.row !== undefined){ S.rows[Number(t.dataset.row)][t.dataset.k] = t.value; const tot = $('#rows-total'); if(tot && t.dataset.k==='monto'){ const cur = S.modal && S.modal.type==='add' ? cuentasMap()[S.modal.id].moneda : (S.cuenta||{}).moneda; tot.textContent = money(sum(S.rows), cur); } return; }
+  if(t.dataset.bind && t.type === 'search'){ setBind(t.dataset.bind, t.value); clearTimeout(window._st); window._st = setTimeout(() => { const pos = t.selectionStart; render(); const n = document.querySelector(`[data-bind="${t.dataset.bind}"]`); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } }, 250); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset.rowfile !== undefined){
+    const i = Number(t.dataset.rowfile), row = S.rows[i];
+    const libres = MAX_ADJ - (row.comprobantes||[]).length;
+    const files = Array.from(t.files).slice(0, libres); if(!files.length) return;
+    if(t.files.length > libres) toast('Máximo ' + MAX_ADJ + ' archivos por renglón.', true);
+    row.leyendo = true; render();
+    (async () => { for(const f of files){ try{ const d = await readFileData(f); (row.comprobantes = row.comprobantes || []).push(d); }catch(e){ toast(f.name + ': ' + e.message, true); } } })()
+      .finally(() => { delete row.leyendo; render(); });
+    return;
+  }
+  if(t.dataset.sel !== undefined){ S.pendSel[t.dataset.sel] = t.checked; render(); return; }
+  if(t.dataset.row !== undefined){ S.rows[Number(t.dataset.row)][t.dataset.k] = t.value; return; }
+  if(t.dataset.bind && t.type !== 'search'){ setBind(t.dataset.bind, t.type === 'checkbox' ? t.checked : t.value); render(); }
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && S.modal) closeModal(); });
+function setBind(path, v){ if(path.startsWith('f.')) S.f[path.slice(2)] = v; else S[path] = v; }
+
+boot();
+</script>
+<script>
+/* ===================== app instalable ===================== */
+(function(){
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (instalada) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let oculto = false; try { oculto = localStorage.getItem('rt_inst_no') === '1'; } catch(e){}
+  if (oculto) return;
+  let prompt = null;
+  function cerrar(){ const b = document.getElementById('inst'); if (b) b.remove(); try { localStorage.setItem('rt_inst_no', '1'); } catch(e){} }
+  function mostrar(texto, boton){
+    if (document.getElementById('inst')) return;
+    const b = document.createElement('div'); b.id = 'inst'; b.className = 'inst';
+    b.innerHTML = '<img src="icon-192.png" alt=""><div class="t"><b>Instalá la app</b>' + texto + '</div>' +
+      (boton ? '<button class="btn pri" id="inst-ok">Instalar app</button>' : '') + '<button class="x" id="inst-x" aria-label="Cerrar">×</button>';
+    document.body.appendChild(b);
+    document.getElementById('inst-x').onclick = cerrar;
+    const ok = document.getElementById('inst-ok');
+    if (ok) ok.onclick = async () => { if (!prompt) return; prompt.prompt(); const r = await prompt.userChoice.catch(() => null); prompt = null; if (r && r.outcome === 'accepted') cerrar(); else b.remove(); };
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; mostrar('Queda en tu pantalla de inicio, como cualquier app.', true); });
+  window.addEventListener('appinstalled', cerrar);
+  if (ios) setTimeout(() => mostrar('Tocá <b style="display:inline">Compartir</b> <svg width="14" height="17" viewBox="0 0 14 17" aria-hidden="true" style="vertical-align:-2px"><path d="M7 1v10M3.5 4.5 7 1l3.5 3.5M4 7H2v9h10V7h-2" fill="none" stroke="#1f4e8c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> y después <b style="display:inline">«Agregar a pantalla de inicio»</b>.', false), 1500);
+})();
+</script>
+</body>
+</html>
