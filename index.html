@@ -218,12 +218,32 @@ const fd = iso => { if(!iso) return ''; const p = String(iso).slice(0,10).split(
 const fdt = s => s ? fd(s) + (String(s).length > 10 ? ' ' + String(s).slice(11,16) : '') : '';
 const SYM = { ARS:'$', UYU:'$U', USD:'US$' };
 const money = (n, cur) => { const v = Number(n)||0; const s = Math.abs(v).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}); return (v<0?'-':'') + (SYM[cur||'ARS']||cur) + ' ' + s; };
-const sum = (list, f) => list.reduce((a, m) => a + (Number(f ? f(m) : m.monto) || 0), 0);
+// Monto escrito con coma o punto, desde cualquier teclado (misma regla que parseMonto_ en Code.gs).
+function parseMonto(v){
+  if(typeof v === 'number') return isFinite(v) ? Math.round(v*100)/100 : NaN;
+  let s = String(v == null ? '' : v).replace(/[^\d.,-]/g, '');
+  if(!/\d/.test(s)) return NaN;
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if(lc >= 0 && ld >= 0){ const dec = lc > ld ? ',' : '.'; s = s.split(dec === ',' ? '.' : ',').join('').replace(dec, '.'); }
+  else if(lc >= 0 || ld >= 0){
+    const p = s.split(lc >= 0 ? ',' : '.');
+    const miles = p.length > 2 || (p[1].length === 3 && /[1-9]/.test(p[0]));
+    if(miles){ if(p.slice(1).some(x => x.length !== 3)) return NaN; s = p.join(''); } else s = p[0] + '.' + p[1];
+  }
+  const n = Number(s); return isFinite(n) ? Math.round(n*100)/100 : NaN;
+}
+// La lista guardada en el teléfono puede traer el nombre viejo hasta que se actualiza.
+const mediosLista = () => (S.init.medios || []).map(x => x === 'Visa personal' ? 'Tarjeta personal' : x);
+const fmtMonto = n => n.toLocaleString('es-AR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const montoIn = (attrs, v) => `<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-monto ${attrs} value="${h(v === '' || v == null ? '' : (typeof v === 'number' ? fmtMonto(v) : v))}" placeholder="0,00" style="text-align:right">`;
+const sum = (list, f) => list.reduce((a, m) => a + (parseMonto(f ? f(m) : m.monto) || 0), 0);
 function byCur(list){ const o = {}; list.forEach(m => { const c = m.moneda||'ARS'; o[c] = (o[c]||0) + (Number(m.monto)||0); }); return o; }
 function curStr(o){ const k = Object.keys(o).filter(c => o[c]); if(!k.length) return money(0,'ARS'); return k.sort().map(c => money(o[c], c)).join(' · '); }
 const badge = e => e==='Aprobado' ? '<span class="badge b-ok">Aprobado</span>' : e==='Rechazado' ? '<span class="badge b-bad">Rechazado</span>' : e==='Corrección' ? '<span class="badge b-corr">Corrección pendiente</span>' : '<span class="badge b-pend">Pendiente</span>';
 const esAdm = () => S.nivel !== 'usuario';
 const esPend = m => m.estado==='Pendiente' || m.estado==='Corrección';
+// El Staff puede corregir sus vales y rendiciones mientras sigan pendientes (el servidor lo vuelve a controlar).
+const puedeEditar = m => m.seccion==='STAFF' && m.estado==='Pendiente' && m.creadoPor!=='Administrador' && (m.tipoSolicitud==='Vale' || m.tipoSolicitud==='Rendición');
 // Correcciones guardadas como "fecha|motivo|comentario", una por línea
 const MOTIVO_DET = 'El detalle o motivo del gasto no es correcto';
 const esDet = m => { const l = corrs(m); return l.length && l[l.length-1].motivo === MOTIVO_DET; };
@@ -263,7 +283,7 @@ const comps = m => String(m.comprobantes || '').split('\n').map(x => x.trim()).f
 
 // Orden para el administrador: vales, rendiciones agrupadas por medio de pago, devoluciones; luego por fecha
 const ORD_TIPO = { 'Vale':0, 'Rendición':1, 'Devolución':2, 'Reintegro':3 };
-const ORD_MEDIO = { 'American Express':0, 'Visa':1, 'Visa personal':2, 'Efectivo':3 };
+const ORD_MEDIO = { 'American Express':0, 'Visa':1, 'Tarjeta personal':2, 'Efectivo':3 };
 const ordenStaff = (a, b) => ((ORD_TIPO[a.tipoSolicitud] ?? 9) - (ORD_TIPO[b.tipoSolicitud] ?? 9))
   || ((ORD_MEDIO[a.medioPago] ?? 9) - (ORD_MEDIO[b.medioPago] ?? 9)) || String(a.fecha).localeCompare(String(b.fecha));
 function porMedio(list, cur){
@@ -421,7 +441,7 @@ function rowsForm(tipoCuenta, opts){
   const showMedio = isSt && tipo !== 'Vale';
   const cls = !isSt ? 'cols-ev' : (showMedio ? 'cols-st' : 'cols-st-vale');
   const L = S.init.categorias || ['GESC','GMED','Otros'];
-  const medios = S.init.medios;
+  const medios = mediosLista();
   const catLabel = { GESC:'GESC · Escolares', GMED:'GMED · Médicos', Otros:'Otros' };
   let html = '';
   if(isSt){
@@ -441,7 +461,7 @@ function rowsForm(tipoCuenta, opts){
       <div><span class="lbl">Categoría</span><select data-row="${i}" data-k="categoria" aria-label="Categoría">${isSt?'':'<option value="">Elegí…</option>'}${L.map(c => `<option value="${c}" ${r.categoria===c?'selected':''}>${h(catLabel[c]||c)}</option>`).join('')}</select></div>
       <div><span class="lbl">Fecha</span><input type="date" data-row="${i}" data-k="fecha" value="${h(r.fecha)}" max="${today()}" aria-label="Fecha"></div>
       <div class="desc"><span class="lbl">Descripción</span><input type="text" data-row="${i}" data-k="descripcion" value="${h(r.descripcion)}" maxlength="300" placeholder="${isSt && tipo==='Vale' ? 'Para qué es el vale' : 'Motivo del gasto'}" aria-label="Descripción"></div>
-      <div><span class="lbl">Monto</span><input type="number" data-row="${i}" data-k="monto" value="${h(r.monto)}" min="0" step="0.01" inputmode="decimal" placeholder="0,00" style="text-align:right" aria-label="Monto"></div>
+      <div><span class="lbl">Monto</span>${montoIn(`data-row="${i}" data-k="monto" aria-label="Monto"`, r.monto)}</div>
       ${showMedio ? `<div><span class="lbl">Medio de pago</span><select data-row="${i}" data-k="medioPago" aria-label="Medio de pago"><option value="">Elegí…</option>${medios.map(m => `<option ${r.medioPago===m?'selected':''}>${h(m)}</option>`).join('')}</select></div>` : ''}
       <div class="file"><span class="lbl">Comprobantes${exige?' (al menos uno)':''}</span>${(r.comprobantes||[]).map((f,k) => `<span class="fitem"><span class="fname" title="${h(f.name)}">✓ ${h(f.name)}</span><button type="button" class="x" data-act="delFile" data-i="${i}" data-k="${k}" title="Quitar ${h(f.name)}" aria-label="Quitar ${h(f.name)}" style="font-size:16px">×</button></span>`).join('')}${(r.comprobantes||[]).length < MAX_ADJ ? `<label class="btn sm">${r.leyendo?'Leyendo…':((r.comprobantes||[]).length?'+ Agregar otro':'Adjuntar foto o PDF')}<input type="file" accept="image/*,application/pdf" multiple data-rowfile="${i}" hidden></label>` : ''}</div>
       <div><button type="button" class="x" data-act="delRow" data-i="${i}" title="Quitar renglón" aria-label="Quitar renglón">×</button></div>
@@ -455,19 +475,19 @@ function rowsForm(tipoCuenta, opts){
 
 function validRows(tipoCuenta){
   const isSt = tipoCuenta === 'STAFF';
-  const rows = S.rows.filter(r => r.descripcion.trim() || Number(r.monto) || r.categoria && !isSt);
+  const rows = S.rows.filter(r => r.descripcion.trim() || parseMonto(r.monto) || r.categoria && !isSt);
   if(!rows.length) throw new Error('Completá al menos un renglón.');
   rows.forEach((r, i) => {
     const n = 'Renglón ' + (S.rows.indexOf(r)+1) + ': ';
     if(!r.categoria) throw new Error(n + 'elegí la categoría.');
     if(!r.fecha) throw new Error(n + 'falta la fecha.');
     if(!r.descripcion.trim()) throw new Error(n + 'falta la descripción.');
-    if(!(Number(r.monto) > 0)) throw new Error(n + 'el monto debe ser mayor a 0.');
+    if(!(parseMonto(r.monto) > 0)) throw new Error(n + (String(r.monto).trim() && isNaN(parseMonto(r.monto)) ? 'no entendemos el monto «' + r.monto + '». Escribilo así: 1500,50' : 'el monto debe ser mayor a 0.'));
     if(isSt && S.tipoCarga === 'Rendición' && !r.medioPago) throw new Error(n + 'elegí el medio de pago.');
     if(r.leyendo) throw new Error(n + 'esperá a que termine de cargar el comprobante.');
     if(S.role !== 'admin' && S.me && S.me.exigirComprobante && !isSt && !(r.comprobantes||[]).length) throw new Error(n + 'adjuntá el comprobante (foto o PDF).');
   });
-  return rows.map(r => ({ categoria:r.categoria, fecha:r.fecha, descripcion:r.descripcion.trim(), monto:Number(r.monto),
+  return rows.map(r => ({ categoria:r.categoria, fecha:r.fecha, descripcion:r.descripcion.trim(), monto:parseMonto(r.monto),
     medioPago: isSt && S.tipoCarga !== 'Vale' ? r.medioPago : '', tipoSolicitud: isSt ? S.tipoCarga : '',
     comprobantes: (r.comprobantes||[]).map(f => ({ name:f.name, type:f.type, data:f.data })) }));
 }
@@ -530,7 +550,7 @@ function renderUser(){
       <td class="small nw">${comps(m).length ? '<span class="pos">✓ '+comps(m).length+' adjunto'+(comps(m).length>1?'s':'')+'</span>' : (m.estado==='Pendiente' && m.seccion==='EV' ? '<span class="badge b-pend">Falta</span>' : '')}${m.estado==='Pendiente'?` <button class="btn sm ghost" data-act="attach" data-id="${h(m.id)}">${comps(m).length?'+ Agregar':'Adjuntar'}</button>`:''}${m.estado==='Corrección'?(esDet(m)?` <button class="btn sm corr" data-act="goDet" data-id="${h(m.id)}">Corregir detalle</button>`:` <button class="btn sm corr" data-act="attach" data-id="${h(m.id)}">Subir correcto</button>`):''}</td>
       <td>${badge(m.estado)}</td>
       <td class="small nw">${m.fechaTransferencia?'Transf. '+fd(m.fechaTransferencia):(m.fechaAprobacion?'Aprob. '+fd(m.fechaAprobacion):'')}</td>
-      <td class="acts">${esPend(m)?`<button class="btn sm bad" data-act="userDel" data-id="${h(m.id)}">Borrar</button>`:''}</td></tr>`).join('');
+      <td class="acts">${puedeEditar(m)?`<button class="btn sm" data-act="userEdit" data-id="${h(m.id)}">Editar</button> `:''}${esPend(m)?`<button class="btn sm bad" data-act="userDel" data-id="${h(m.id)}">Borrar</button>`:''}</td></tr>`).join('');
   $('#app').innerHTML = `
     <div class="topbar"><div class="wrap"><div class="brand">Reintegros ${isSt?'Staff':'EV'}</div>
       <div class="who">${isSt?'':'EV '}<b>${h(c.nombre)}</b></div><button class="btn sm" data-act="changePin">Cambiar contraseña</button><button class="btn sm" data-act="logout">Salir</button></div></div>
@@ -543,7 +563,7 @@ function renderUser(){
         <select data-bind="userCiclo" style="max-width:200px" aria-label="Ciclo"><option value="todos" ${S.userCiclo==='todos'?'selected':''}>Todos los ciclos</option>${ciclos.map(x => `<option ${x===S.userCiclo?'selected':''} value="${h(x)}">Ciclo ${h(x)}</option>`).join('')}</select></div>
         ${movs.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Fecha</th>${isSt?'<th>Tipo</th>':''}<th>Cat.</th><th>Descripción</th>${isSt?'<th>Medio</th>':''}<th class="num">Monto</th><th>Comprobante</th><th>Estado</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
           : '<div class="empty">Todavía no cargaste movimientos en este ciclo.</div>'}
-        <p class="small muted" style="margin:12px 0 0">Los movimientos pendientes se pueden borrar y volver a cargar. Una vez aprobados no se pueden modificar.</p>
+        <p class="small muted" style="margin:12px 0 0">${isSt?'Mientras un vale o una rendición siga pendiente, podés editarlo o borrarlo.':'Los movimientos pendientes se pueden borrar y volver a cargar.'} Una vez aprobados no se pueden modificar.</p>
       </div>
     </div>`;
 }
@@ -842,7 +862,7 @@ function renderModal(){
     inner = `<h2>Reintegrar saldo · ${h(c.nombre)}</h2>
       <p class="small muted">Se registra como «Reintegro» aprobado y transferido, y el saldo a favor del integrante baja en ese monto.</p>
       <form data-form="reintegro"><div class="grid g2">
-      <div class="field"><label class="f" for="ri-monto">Monto (${h(c.moneda)})</label><input type="number" id="ri-monto" step="0.01" min="0.01" value="${Math.round(m.monto*100)/100}" required></div>
+      <div class="field"><label class="f" for="ri-monto">Monto (${h(c.moneda)})</label>${montoIn('id="ri-monto" required', Math.round(m.monto*100)/100)}</div>
       <div class="field"><label class="f" for="ri-fecha">Fecha de transferencia</label><input type="date" id="ri-fecha" value="${today()}" required></div></div>
       <div class="field"><label class="f" for="ri-nota">Nota (opcional, va en el email)</label><input type="text" id="ri-nota" maxlength="300" placeholder="Ej.: Saldo de rendición de noviembre"></div>
       <label class="small"><input type="checkbox" id="ri-mail" checked> Enviar email de aviso de transferencia</label>
@@ -869,13 +889,23 @@ function renderModal(){
     inner = `<h2>Editar movimiento</h2><p class="small muted">${h((cm[x.cuentaId]||{}).nombre||x.cuenta)} · ${badge(x.estado)} · Los cambios quedan en el registro.</p>
       <form data-form="edit"><div class="grid g2">
       <div class="field"><label class="f">Fecha</label><input type="date" id="ed-fecha" value="${h(x.fecha)}" required></div>
-      <div class="field"><label class="f">Monto (${h(x.moneda)})</label><input type="number" id="ed-monto" step="0.01" min="0" value="${h(x.monto)}" required></div>
+      <div class="field"><label class="f">Monto (${h(x.moneda)})</label>${montoIn('id="ed-monto" required', Number(x.monto))}</div>
       <div class="field"><label class="f">Categoría</label><select id="ed-cat">${L.categorias.map(c => `<option ${c===x.categoria?'selected':''}>${c}</option>`).join('')}</select></div>
       ${x.seccion==='STAFF'?`<div class="field"><label class="f">Tipo</label><select id="ed-tipo">${L.tipos.map(c => `<option ${c===x.tipoSolicitud?'selected':''}>${h(c)}</option>`).join('')}</select></div>
       <div class="field"><label class="f">Medio de pago</label><select id="ed-medio"><option value="">—</option>${L.medios.map(c => `<option ${c===x.medioPago?'selected':''}>${h(c)}</option>`).join('')}</select></div>`:''}
       ${x.estado==='Aprobado'?`<div class="field"><label class="f">Fecha de transferencia</label><input type="date" id="ed-ftr" value="${h(x.fechaTransferencia)}"></div>`:''}
       </div><div class="field"><label class="f">Descripción</label><input type="text" id="ed-desc" value="${h(x.descripcion)}" maxlength="300" required></div>
       <div class="field"><label class="f">Nota de administración</label><input type="text" id="ed-nota" value="${h(x.notaAdmin)}" maxlength="300"></div>
+      <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn pri">Guardar cambios</button></div></form>`;
+  } else if(m.type === 'userEdit'){
+    const x = S.me.movs.find(y => y.id === m.id); const medios = mediosLista(); const vale = x.tipoSolicitud === 'Vale';
+    inner = `<h2>Editar ${vale?'vale':'rendición'}</h2><p class="small muted">Podés corregirlo mientras siga pendiente. Una vez aprobado ya no se puede modificar.</p>
+      <form data-form="userEdit"><div class="grid g2">
+      <div class="field"><label class="f" for="ue-tipo">Tipo de solicitud</label><select id="ue-tipo">${['Vale','Rendición'].map(t => `<option ${t===x.tipoSolicitud?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="field"><label class="f" for="ue-fecha">Fecha</label><input type="date" id="ue-fecha" value="${h(x.fecha)}" max="${today()}" required></div>
+      <div class="field"><label class="f" for="ue-monto">Monto (${h(x.moneda)})</label>${montoIn('id="ue-monto" required', Number(x.monto))}</div>
+      <div class="field" id="ue-medio-f" ${vale?'hidden':''}><label class="f" for="ue-medio">Medio de pago</label><select id="ue-medio"><option value="">Elegí…</option>${medios.map(c => `<option ${c===x.medioPago?'selected':''}>${h(c)}</option>`).join('')}</select></div>
+      </div><div class="field"><label class="f" for="ue-desc">Descripción</label><input type="text" id="ue-desc" value="${h(x.descripcion)}" maxlength="300" required></div>
       <div class="foot"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn pri">Guardar cambios</button></div></form>`;
   } else if(m.type === 'cuenta'){
     const c = m.id ? cm[m.id] : { tipo:m.tipo, nombre:'', pais: m.tipo==='EV'?'Argentina':'Argentina', moneda:'ARS', email:'', activo:true };
@@ -929,6 +959,7 @@ const ACT = {
     try{ const r = await call('addMovs', { rows }); resetRows(); await loadMe(); render(); toast('Listo: se enviaron ' + r.creados + ' movimiento(s).'); }
     catch(e){ fail(e); el.disabled = false; }
   },
+  userEdit: el => openModal({ type:'userEdit', id: el.dataset.id }),
   userDel: async el => { if(!confirmInline(el, '¿Borrar?')) return; try{ await call('deleteMov', { id: el.dataset.id }); await loadMe(); render(); toast('Movimiento borrado.'); }catch(e){ fail(e); } },
   view: el => { S.view = el.dataset.v; S.detailId = null; render(); window.scrollTo(0,0); },
   refresh: async () => { S._adFresh = false; try{ await refreshAdmin(); toast('Datos actualizados.'); }catch(e){ fail(e); } },
@@ -1064,6 +1095,15 @@ const FORMS = {
     try{ const r = await call('reject', { ids, motivo: $('#rj-motivo').value, enviarEmail: $('#rj-mail').checked }); ids.forEach(id => delete S.pendSel[id]); closeModal(); await refreshAdmin(); toast(r.rechazados + ' rechazado(s).'); }
     catch(e){ fail(e); btn.disabled = false; }
   },
+  userEdit: async f => {
+    const tipo = $('#ue-tipo').value, medio = tipo === 'Vale' ? '' : $('#ue-medio').value, monto = parseMonto($('#ue-monto').value);
+    if(!(monto > 0)) return toast('Revisá el monto. Escribilo así: 1500,50', true);
+    if(tipo === 'Rendición' && !medio) return toast('Elegí el medio de pago.', true);
+    const btn = f.querySelector('button.pri'); btn.disabled = true;
+    const fields = { tipoSolicitud: tipo, fecha: $('#ue-fecha').value, monto, medioPago: medio, descripcion: $('#ue-desc').value.trim() };
+    try{ const r = await call('userEditMov', { id: S.modal.id, fields }); closeModal(); await loadMe(); render(); toast(r.cambios ? 'Cambios guardados.' : 'Sin cambios.'); }
+    catch(e){ fail(e); closeModal(); try{ await loadMe(); render(); }catch(_){} } // p. ej. lo aprobaron mientras editaba: se muestra el estado actual
+  },
   edit: async () => {
     const x = S.ad.movs.find(y => y.id === S.modal.id);
     const fields = { fecha: $('#ed-fecha').value, monto: $('#ed-monto').value, categoria: $('#ed-cat').value, descripcion: $('#ed-desc').value.trim(), notaAdmin: $('#ed-nota').value.trim() };
@@ -1107,6 +1147,8 @@ document.addEventListener('change', e => {
       .finally(() => { delete row.leyendo; render(); });
     return;
   }
+  if(t.dataset.monto !== undefined){ const v = parseMonto(t.value); if(v > 0) t.value = fmtMonto(v); if(t.dataset.row !== undefined){ S.rows[Number(t.dataset.row)].monto = t.value; } return; }
+  if(t.id === 'ue-tipo'){ $('#ue-medio-f').hidden = t.value === 'Vale'; return; }
   if(t.dataset.sel !== undefined){ S.pendSel[t.dataset.sel] = t.checked; render(); return; }
   if(t.dataset.row !== undefined){ S.rows[Number(t.dataset.row)][t.dataset.k] = t.value; return; }
   if(t.dataset.bind && t.type !== 'search'){ setBind(t.dataset.bind, t.type === 'checkbox' ? t.checked : t.value); render(); }
