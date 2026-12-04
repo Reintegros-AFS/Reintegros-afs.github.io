@@ -262,8 +262,8 @@ let loadingN = 0;
 function setLoading(d){ loadingN += d; let el = $('#ld'); if(loadingN>0 && !el){ el = document.createElement('div'); el.id='ld'; el.className='loading'; document.body.appendChild(el);} if(loadingN<=0 && el) el.remove(); }
 function toast(msg, err){ document.querySelectorAll('.toast').forEach(x => x.remove()); const t = document.createElement('div'); t.className = 'toast' + (err?' err':''); t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), err?6000:3500); }
 
-// Dirección de la app (la misma de la implementación). Se usa cuando la página está fuera de Apps Script (Google Sites):
-// los pedidos van sin sesión de Google, así funciona aunque el celular tenga varias cuentas iniciadas.
+// Dirección del Apps Script (solo datos). Se completa sola al armar la app, desde app/config.json:
+// es el único lugar donde está. Los pedidos van sin sesión de Google (funciona con varias cuentas en el celular).
 const API_URL = 'https://script.google.com/macros/s/AKfycbwFwuz8TgjsUdmo7MzYnpjqdeKf2uyGwThuMZHAzn1WWfKv3ErSpmGGUcSUcFXrmusbBw/exec';
 const EN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 function rawCall(action, payload, token){
